@@ -11,7 +11,9 @@ use async_trait::async_trait;
 use bollard::{
     API_DEFAULT_VERSION, Docker,
     errors::Error as BollardError,
-    query_parameters::{EventsOptionsBuilder, ListContainersOptionsBuilder},
+    query_parameters::{
+        EventsOptionsBuilder, ListContainersOptionsBuilder, RemoveContainerOptionsBuilder,
+    },
 };
 use futures_util::StreamExt;
 use std::{collections::BTreeMap, sync::Arc, time::Duration};
@@ -118,6 +120,41 @@ impl DockerGateway for BollardGateway {
         let networks =
             within_timeout(self.request_timeout, self.docker.list_networks(None)).await?;
         networks.into_iter().map(convert_network).collect()
+    }
+
+    async fn start_container(&self, container_id: &ContainerId) -> Result<(), GatewayError> {
+        within_timeout(
+            self.request_timeout,
+            self.docker.start_container(
+                container_id.as_str(),
+                None::<bollard::query_parameters::StartContainerOptions>,
+            ),
+        )
+        .await
+    }
+
+    async fn stop_container(&self, container_id: &ContainerId) -> Result<(), GatewayError> {
+        within_timeout(
+            self.request_timeout,
+            self.docker.stop_container(
+                container_id.as_str(),
+                None::<bollard::query_parameters::StopContainerOptions>,
+            ),
+        )
+        .await
+    }
+
+    async fn remove_container(&self, container_id: &ContainerId) -> Result<(), GatewayError> {
+        let options = RemoveContainerOptionsBuilder::default()
+            .force(false)
+            .v(false)
+            .build();
+        within_timeout(
+            self.request_timeout,
+            self.docker
+                .remove_container(container_id.as_str(), Some(options)),
+        )
+        .await
     }
 
     async fn subscribe_events(

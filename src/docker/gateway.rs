@@ -1,6 +1,6 @@
 use crate::domain::{
-    ConnectionInfo, ContainerSummary, DockerEvent, EngineEndpoint, EventCursor, GatewayError,
-    ImageSummary, NetworkSummary, VolumeSummary,
+    ConnectionInfo, ContainerId, ContainerSummary, DockerEvent, EngineEndpoint, EventCursor,
+    GatewayError, ImageSummary, NetworkSummary, VolumeSummary,
 };
 use async_trait::async_trait;
 use futures_util::Stream;
@@ -14,6 +14,24 @@ pub trait DockerGateway: Send + Sync {
     async fn list_images(&self) -> Result<Vec<ImageSummary>, GatewayError>;
     async fn list_volumes(&self) -> Result<Vec<VolumeSummary>, GatewayError>;
     async fn list_networks(&self) -> Result<Vec<NetworkSummary>, GatewayError>;
+    async fn start_container(&self, _: &ContainerId) -> Result<(), GatewayError> {
+        Err(GatewayError::new(
+            crate::domain::GatewayErrorKind::Unexpected,
+            "This Docker connection does not support lifecycle actions.",
+        ))
+    }
+    async fn stop_container(&self, _: &ContainerId) -> Result<(), GatewayError> {
+        Err(GatewayError::new(
+            crate::domain::GatewayErrorKind::Unexpected,
+            "This Docker connection does not support lifecycle actions.",
+        ))
+    }
+    async fn remove_container(&self, _: &ContainerId) -> Result<(), GatewayError> {
+        Err(GatewayError::new(
+            crate::domain::GatewayErrorKind::Unexpected,
+            "This Docker connection does not support lifecycle actions.",
+        ))
+    }
     async fn subscribe_events(
         &self,
         cursor: Option<EventCursor>,

@@ -5,7 +5,7 @@ requirements: [WM-FR-003, WM-FR-005, WM-FR-006, WM-FR-012]
 acceptance: [WM-AC-001, WM-AC-002, WM-AC-007]
 depends_on: [WM-T002]
 parallel: true
-status: planned
+status: implemented; graphical-session smoke pending
 ---
 
 # Render the grouped hierarchy and search
@@ -31,4 +31,3 @@ field.
 
 All containers are readable in the expected hierarchy and search never hides a
 matching child by dropping its parent.
-

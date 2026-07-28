@@ -5,7 +5,7 @@ requirements: [WM-FR-012, WM-FR-013, WM-FR-014, WM-NFR-003]
 acceptance: [WM-AC-007]
 depends_on: [WM-T003, WM-T005]
 parallel: false
-status: planned
+status: implemented; keyboard and assistive-technology smoke pending
 ---
 
 # Preserve UI continuity and complete workload accessibility
@@ -29,4 +29,3 @@ Run refresh continuity component tests and keyboard/screen-reader manual checks.
 ## Done when
 
 WM-AC-007 passes under repeated unrelated event refreshes.
-

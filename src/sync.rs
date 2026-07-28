@@ -4,11 +4,12 @@ use crate::{
         resolve_endpoint,
     },
     domain::{
+        ActionKind, ActionOutcome, ActionRequest, BatchActionResult, BatchOverall,
         ConnectionGeneration, ConnectionState, DockerEvent, EventCursor, GatewayError,
-        GatewayErrorKind, InventorySnapshot, ResourceCategoryKind,
+        GatewayErrorKind, InventorySnapshot, ResourceCategoryKind, TargetActionResult,
     },
 };
-use futures_util::StreamExt;
+use futures_util::{StreamExt, stream};
 use std::{
     collections::BTreeSet,
     sync::{
@@ -17,7 +18,7 @@ use std::{
     },
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
-use tokio::sync::{mpsc, watch};
+use tokio::sync::{mpsc, oneshot, watch};
 use tokio_util::sync::CancellationToken;
 
 const EVENT_DEBOUNCE: Duration = Duration::from_millis(250);
@@ -112,6 +113,7 @@ impl InventoryStore {
 
 enum SyncCommand {
     ManualRefresh,
+    Lifecycle(ActionRequest, oneshot::Sender<BatchActionResult>),
     SetEndpoint(EndpointSettings),
     Shutdown,
 }
@@ -142,6 +144,24 @@ impl SyncHandle {
 
     pub async fn set_endpoint(&self, settings: EndpointSettings) {
         let _ = self.commands.send(SyncCommand::SetEndpoint(settings)).await;
+    }
+
+    pub async fn perform(&self, request: ActionRequest) -> BatchActionResult {
+        let unavailable = GatewayError::new(
+            GatewayErrorKind::DaemonUnavailable,
+            "Docker is not connected for this action.",
+        );
+        let fallback = BatchActionResult::unavailable(&request, &unavailable);
+        let (response, receiver) = oneshot::channel();
+        if self
+            .commands
+            .send(SyncCommand::Lifecycle(request, response))
+            .await
+            .is_err()
+        {
+            return fallback;
+        }
+        receiver.await.unwrap_or(fallback)
     }
 
     pub async fn shutdown(&self) {
@@ -298,6 +318,14 @@ impl SyncRunner {
                 self.manual_refresh_pending.store(false, Ordering::Release);
                 RetryDecision::Retry
             }
+            Some(SyncCommand::Lifecycle(request, response)) => {
+                let unavailable = GatewayError::new(
+                    GatewayErrorKind::DaemonUnavailable,
+                    "Docker is reconnecting; wait for a current inventory before acting.",
+                );
+                let _ = response.send(BatchActionResult::unavailable(&request, &unavailable));
+                RetryDecision::Retry
+            }
             Some(SyncCommand::Shutdown) | None => RetryDecision::Shutdown,
         }
     }
@@ -406,6 +434,15 @@ impl SyncRunner {
                         self.manual_refresh_pending.store(false, Ordering::Release);
                         self.refresh_all(generation, gateway.as_ref()).await;
                     }
+                    Some(SyncCommand::Lifecycle(request, response)) => {
+                        let result = execute_action_request(
+                            gateway.as_ref(),
+                            request,
+                            &self.cancellation,
+                        ).await;
+                        self.refresh_category(generation, gateway.as_ref(), ResourceCategoryKind::Containers).await;
+                        let _ = response.send(result);
+                    }
                     Some(SyncCommand::SetEndpoint(new_settings)) => {
                         *settings = new_settings;
                         return SessionDecision::ChangedEndpoint;
@@ -440,6 +477,101 @@ enum SessionDecision {
     Reconnect(GatewayError),
     ChangedEndpoint,
     Shutdown,
+}
+
+const MAX_ACTION_CONCURRENCY: usize = 4;
+
+async fn execute_action_request(
+    gateway: &dyn DockerGateway,
+    request: ActionRequest,
+    cancellation: &CancellationToken,
+) -> BatchActionResult {
+    let requested_at = SystemTime::now();
+    if request.targets.is_empty() {
+        return BatchActionResult {
+            requested_at,
+            completed_at: SystemTime::now(),
+            targets: Vec::new(),
+            overall: BatchOverall::CompletedWithErrors,
+        };
+    }
+
+    let action = request.action;
+    let mut indexed_results = stream::iter(request.targets.into_iter().enumerate().map(
+        |(index, target)| async move {
+            if cancellation.is_cancelled() {
+                return (
+                    index,
+                    TargetActionResult {
+                        container_id: target.container_id,
+                        display_name: target.display_name,
+                        action,
+                        outcome: ActionOutcome::Cancelled,
+                        error: Some(GatewayError::new(
+                            GatewayErrorKind::Cancelled,
+                            "The Docker action was cancelled.",
+                        )),
+                    },
+                );
+            }
+            let result = match action {
+                ActionKind::Start => gateway.start_container(&target.container_id).await,
+                ActionKind::Stop => gateway.stop_container(&target.container_id).await,
+                ActionKind::Remove => gateway.remove_container(&target.container_id).await,
+            };
+            let result = match result {
+                Ok(()) => TargetActionResult {
+                    container_id: target.container_id,
+                    display_name: target.display_name,
+                    action,
+                    outcome: ActionOutcome::Succeeded,
+                    error: None,
+                },
+                Err(error) if error.kind == GatewayErrorKind::Cancelled => TargetActionResult {
+                    container_id: target.container_id,
+                    display_name: target.display_name,
+                    action,
+                    outcome: ActionOutcome::Cancelled,
+                    error: Some(error),
+                },
+                Err(error) => TargetActionResult {
+                    container_id: target.container_id,
+                    display_name: target.display_name,
+                    action,
+                    outcome: ActionOutcome::Failed,
+                    error: Some(error),
+                },
+            };
+            (index, result)
+        },
+    ))
+    .buffer_unordered(MAX_ACTION_CONCURRENCY)
+    .collect::<Vec<_>>()
+    .await;
+    indexed_results.sort_by_key(|(index, _)| *index);
+    let results: Vec<_> = indexed_results
+        .into_iter()
+        .map(|(_, result)| result)
+        .collect();
+    let overall = if results
+        .iter()
+        .any(|result| matches!(result.outcome, ActionOutcome::Cancelled))
+    {
+        BatchOverall::Cancelled
+    } else if results
+        .iter()
+        .all(|result| matches!(result.outcome, ActionOutcome::Succeeded))
+    {
+        BatchOverall::Success
+    } else {
+        BatchOverall::CompletedWithErrors
+    };
+    BatchActionResult {
+        requested_at,
+        completed_at: SystemTime::now(),
+        targets: results,
+        overall,
+    }
 }
 
 fn apply_result<T>(
@@ -480,16 +612,20 @@ fn reconnect_delay(attempt: u32) -> Duration {
 
 #[cfg(test)]
 mod tests {
-    use super::{InventoryStore, Synchronizer, reconnect_delay, schedule_invalidation};
+    use super::{
+        InventoryStore, Synchronizer, execute_action_request, reconnect_delay,
+        schedule_invalidation,
+    };
     use crate::{
         docker::{
             ConnectedGateway, DockerEventStream, DockerGateway, DockerGatewayFactory,
             EndpointEnvironment, EndpointSettings, SocketProbe,
         },
         domain::{
-            ConnectionInfo, ContainerId, ContainerState, ContainerSummary, DockerEvent,
-            DockerEventAction, EngineEndpoint, GatewayError, GatewayErrorKind, ImageSummary,
-            NetworkSummary, ResourceCategoryKind, ResourceFreshness, VolumeSummary,
+            ActionKind, ActionOutcome, ActionRequest, BatchOverall, ConnectionInfo, ContainerId,
+            ContainerState, ContainerSummary, ContainerTarget, DockerEvent, DockerEventAction,
+            EngineEndpoint, GatewayError, GatewayErrorKind, ImageSummary, NetworkSummary,
+            ResourceCategoryKind, ResourceFreshness, VolumeSummary,
         },
     };
     use async_trait::async_trait;
@@ -503,6 +639,7 @@ mod tests {
         },
         time::Duration,
     };
+    use tokio_util::sync::CancellationToken;
 
     #[derive(Clone)]
     struct TestGateway {
@@ -556,6 +693,46 @@ mod tests {
     struct TestFactory {
         gateway: TestGateway,
         connection_calls: Arc<AtomicUsize>,
+    }
+
+    struct ActionGateway;
+
+    #[async_trait]
+    impl DockerGateway for ActionGateway {
+        async fn list_containers(&self) -> Result<Vec<ContainerSummary>, GatewayError> {
+            Ok(Vec::new())
+        }
+
+        async fn list_images(&self) -> Result<Vec<ImageSummary>, GatewayError> {
+            Ok(Vec::new())
+        }
+
+        async fn list_volumes(&self) -> Result<Vec<VolumeSummary>, GatewayError> {
+            Ok(Vec::new())
+        }
+
+        async fn list_networks(&self) -> Result<Vec<NetworkSummary>, GatewayError> {
+            Ok(Vec::new())
+        }
+
+        async fn start_container(&self, id: &ContainerId) -> Result<(), GatewayError> {
+            if id.as_str() == "first" {
+                tokio::time::sleep(Duration::from_millis(15)).await;
+                Ok(())
+            } else {
+                Err(GatewayError::new(
+                    GatewayErrorKind::Conflict,
+                    "simulated failure",
+                ))
+            }
+        }
+
+        async fn subscribe_events(
+            &self,
+            _: Option<crate::domain::EventCursor>,
+        ) -> Result<DockerEventStream, GatewayError> {
+            Ok(Box::pin(stream::pending()))
+        }
     }
 
     #[async_trait]
@@ -736,5 +913,30 @@ mod tests {
         })
         .await;
         handle.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn batch_actions_keep_input_order_and_report_partial_failure() {
+        let request = ActionRequest::new(
+            ActionKind::Start,
+            vec![
+                ContainerTarget {
+                    container_id: ContainerId::new("first").expect("test ID"),
+                    display_name: "first".to_owned(),
+                },
+                ContainerTarget {
+                    container_id: ContainerId::new("second").expect("test ID"),
+                    display_name: "second".to_owned(),
+                },
+            ],
+        );
+        let result =
+            execute_action_request(&ActionGateway, request, &CancellationToken::new()).await;
+
+        assert_eq!(result.overall, BatchOverall::CompletedWithErrors);
+        assert_eq!(result.targets[0].display_name, "first");
+        assert_eq!(result.targets[0].outcome, ActionOutcome::Succeeded);
+        assert_eq!(result.targets[1].display_name, "second");
+        assert_eq!(result.targets[1].outcome, ActionOutcome::Failed);
     }
 }

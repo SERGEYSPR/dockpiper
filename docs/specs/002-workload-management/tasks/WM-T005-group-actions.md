@@ -5,7 +5,7 @@ requirements: [WM-FR-009, WM-FR-010, WM-FR-011, WM-NFR-001]
 acceptance: [WM-AC-006]
 depends_on: [WM-T004]
 parallel: false
-status: planned
+status: implemented; real Engine lifecycle fixture pending
 ---
 
 # Implement bounded project start and stop
@@ -30,4 +30,3 @@ and generation change.
 ## Done when
 
 WM-AC-006 passes and no partial batch is presented as complete success.
-

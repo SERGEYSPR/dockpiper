@@ -5,7 +5,7 @@ requirements: [WM-FR-001, WM-FR-002, WM-FR-003, WM-FR-004, WM-FR-005, WM-NFR-004
 acceptance: [WM-AC-001, WM-AC-002, WM-AC-003]
 depends_on: [EI-T007]
 parallel: false
-status: planned
+status: implemented
 ---
 
 # Implement pure workload classification
@@ -29,4 +29,3 @@ Run table-driven classifier tests and complete-tree snapshot tests.
 ## Done when
 
 WM-AC-001 through WM-AC-003 pass without GTK or gateway dependencies.
-

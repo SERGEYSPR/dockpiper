@@ -1,6 +1,6 @@
 # Feature Specification 002: Workload Management
 
-Status: Draft  
+Status: Implemented; acceptance evidence in progress
 Roadmap: [R2](../../product/roadmap.md)  
 Product requirements: PR-002, PR-003, PR-004, PR-005, PR-011
 
@@ -128,4 +128,3 @@ scroll remain stable.
 - Compose dependency ordering or health waiting.
 - Project deletion; owned by feature 003.
 - Pause, resume, restart, rename, or update operations in the first release.
-

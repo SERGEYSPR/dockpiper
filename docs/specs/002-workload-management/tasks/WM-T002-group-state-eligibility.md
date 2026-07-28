@@ -5,7 +5,7 @@ requirements: [WM-FR-006, WM-FR-007, WM-FR-008, WM-FR-009, WM-FR-014]
 acceptance: [WM-AC-003, WM-AC-004, WM-AC-005]
 depends_on: [WM-T001]
 parallel: false
-status: planned
+status: implemented
 ---
 
 # Implement group state and lifecycle eligibility
@@ -30,4 +30,3 @@ sets.
 ## Done when
 
 UI code can render policy decisions without inventing local rules.
-

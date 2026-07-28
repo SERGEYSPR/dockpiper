@@ -3,7 +3,7 @@ use native_docker_desktop::{
         BollardGatewayFactory, DockerGatewayFactory, EndpointEnvironment, EndpointSettings,
         SystemSocketProbe, resolve_endpoint,
     },
-    domain::ContainerId,
+    domain::{ContainerId, classify_workloads, filter_workloads},
 };
 use std::collections::HashSet;
 
@@ -38,6 +38,24 @@ async fn local_engine_inventory_is_normalized_and_unique() {
         ids.len(),
         containers.len(),
         "each container must appear once"
+    );
+    let workloads = classify_workloads(&containers, true);
+    let visible = filter_workloads(&workloads, "");
+    let visible_count = visible.standalone.len()
+        + visible
+            .projects
+            .iter()
+            .map(|project| project.members.len())
+            .sum::<usize>();
+    assert_eq!(
+        visible_count,
+        containers.len(),
+        "an empty workload search must preserve every Engine container"
+    );
+    eprintln!(
+        "normalized {} Engine containers into {} visible workload rows",
+        containers.len(),
+        visible_count
     );
     images.expect("image inventory");
     volumes.expect("volume inventory");
