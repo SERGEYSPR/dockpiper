@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Native Docker Desktop
+Comment=View a local Docker Engine
+Exec=native-docker-desktop
+Icon=io.github.native_docker_desktop
+Terminal=false
+Categories=System;Utility;
+Keywords=Docker;Containers;Compose;
+StartupNotify=true
+
