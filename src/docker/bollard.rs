@@ -157,6 +157,26 @@ impl DockerGateway for BollardGateway {
         .await
     }
 
+    async fn inspect_network(
+        &self,
+        network_id: &NetworkId,
+    ) -> Result<NetworkSummary, GatewayError> {
+        let network = within_timeout(
+            self.request_timeout,
+            self.docker.inspect_network(network_id.as_str(), None),
+        )
+        .await?;
+        convert_inspected_network(network)
+    }
+
+    async fn remove_network(&self, network_id: &NetworkId) -> Result<(), GatewayError> {
+        within_timeout(
+            self.request_timeout,
+            self.docker.remove_network(network_id.as_str()),
+        )
+        .await
+    }
+
     async fn subscribe_events(
         &self,
         cursor: Option<EventCursor>,
@@ -278,6 +298,26 @@ fn convert_network(model: bollard::models::Network) -> Result<NetworkSummary, Ga
         ingress: model.ingress.unwrap_or(false),
         labels: to_labels(model.labels.unwrap_or_default()),
         attached_endpoint_ids: Vec::new(),
+    })
+}
+
+fn convert_inspected_network(
+    model: bollard::models::NetworkInspect,
+) -> Result<NetworkSummary, GatewayError> {
+    let id = required_id(model.id, "network", NetworkId::new)?;
+    let name = model
+        .name
+        .ok_or_else(|| malformed_resource("network name"))?;
+    Ok(NetworkSummary {
+        id,
+        name,
+        driver: model.driver,
+        scope: model.scope,
+        internal: model.internal.unwrap_or(false),
+        attachable: model.attachable.unwrap_or(false),
+        ingress: model.ingress.unwrap_or(false),
+        labels: to_labels(model.labels.unwrap_or_default()),
+        attached_endpoint_ids: model.containers.unwrap_or_default().into_keys().collect(),
     })
 }
 

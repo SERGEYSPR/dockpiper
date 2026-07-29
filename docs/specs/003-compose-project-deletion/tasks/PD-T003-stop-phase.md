@@ -5,7 +5,7 @@ requirements: [PD-FR-007, PD-FR-008, PD-FR-014, PD-NFR-001, PD-NFR-002]
 acceptance: [PD-AC-001, PD-AC-004]
 depends_on: [PD-T002]
 parallel: false
-status: planned
+status: implemented; real Engine stop fixture pending
 ---
 
 # Implement the graceful stop phase and barrier
@@ -30,4 +30,3 @@ and disconnect cases.
 ## Done when
 
 PD-AC-004 passes and no container removal call can cross a failed stop barrier.
-

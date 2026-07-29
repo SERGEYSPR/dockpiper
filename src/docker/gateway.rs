@@ -1,6 +1,6 @@
 use crate::domain::{
     ConnectionInfo, ContainerId, ContainerSummary, DockerEvent, EngineEndpoint, EventCursor,
-    GatewayError, ImageSummary, NetworkSummary, VolumeSummary,
+    GatewayError, ImageSummary, NetworkId, NetworkSummary, VolumeSummary,
 };
 use async_trait::async_trait;
 use futures_util::Stream;
@@ -30,6 +30,18 @@ pub trait DockerGateway: Send + Sync {
         Err(GatewayError::new(
             crate::domain::GatewayErrorKind::Unexpected,
             "This Docker connection does not support lifecycle actions.",
+        ))
+    }
+    async fn inspect_network(&self, _: &NetworkId) -> Result<NetworkSummary, GatewayError> {
+        Err(GatewayError::new(
+            crate::domain::GatewayErrorKind::Unexpected,
+            "This Docker connection does not support network inspection.",
+        ))
+    }
+    async fn remove_network(&self, _: &NetworkId) -> Result<(), GatewayError> {
+        Err(GatewayError::new(
+            crate::domain::GatewayErrorKind::Unexpected,
+            "This Docker connection does not support network removal.",
         ))
     }
     async fn subscribe_events(

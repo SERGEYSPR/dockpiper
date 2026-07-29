@@ -5,7 +5,7 @@ requirements: [PD-FR-001, PD-FR-002, PD-FR-003, PD-FR-004, PD-FR-005, PD-FR-006,
 acceptance: [PD-AC-001, PD-AC-002, PD-AC-003, PD-AC-004, PD-AC-005, PD-AC-006, PD-AC-007]
 depends_on: [PD-T006]
 parallel: false
-status: planned
+status: in progress
 ---
 
 # Verify down-equivalent deletion and preservation
@@ -23,4 +23,3 @@ resource IDs, run quality checks, and perform convergence analysis.
 ## Done when
 
 All PD scenarios pass, no broad prune is used, and roadmap R3 can be marked done.
-

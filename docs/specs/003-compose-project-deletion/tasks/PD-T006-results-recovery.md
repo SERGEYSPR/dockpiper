@@ -5,7 +5,7 @@ requirements: [PD-FR-014, PD-FR-015, PD-NFR-002, PD-NFR-003, PD-NFR-004]
 acceptance: [PD-AC-005, PD-AC-007]
 depends_on: [PD-T005]
 parallel: false
-status: planned
+status: implemented; daemon-interruption fixture pending
 ---
 
 # Persist phase results and implement safe recovery/retry
@@ -30,4 +30,3 @@ same-name new network, missing network, and label change.
 ## Done when
 
 No recovery path broadens confirmed destructive scope or claims rollback.
-

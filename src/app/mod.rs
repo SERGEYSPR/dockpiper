@@ -1,8 +1,9 @@
 use crate::{
     docker::{BollardGatewayFactory, EndpointEnvironment, EndpointSettings, SystemSocketProbe},
     domain::{
-        ActionKind, ActionRequest, BatchActionResult, BatchOverall, ComposeProjectGroup,
-        ComposeProjectName, ConnectionState, ContainerId, ContainerTarget, ContainerWorkload,
+        ActionKind, ActionRequest, BatchActionResult, BatchOverall, ComposeProjectDeletionPlan,
+        ComposeProjectGroup, ComposeProjectName, ConnectionState, ContainerId, ContainerTarget,
+        ContainerWorkload, ProjectDeletionOverall, ProjectDeletionResult, ResourceCategoryKind,
         WorkloadTree, actions_available, classify_workloads, filter_workloads,
     },
     sync::{InventoryStore, InventoryView, SyncHandle, Synchronizer},
@@ -28,7 +29,12 @@ struct App {
     selected_container: Option<ContainerId>,
     in_flight: BTreeSet<ContainerId>,
     pending_removal: Option<ContainerTarget>,
+    pending_project_deletion: Option<ComposeProjectDeletionPlan>,
+    project_preparing: BTreeSet<ComposeProjectName>,
+    project_deleting: BTreeSet<ComposeProjectName>,
     last_result: Option<BatchActionResult>,
+    last_project_result: Option<ProjectDeletionResult>,
+    last_project_error: Option<String>,
 }
 
 #[derive(Debug)]
@@ -42,6 +48,15 @@ enum AppMsg {
     ConfirmRemoval,
     CancelRemoval,
     ActionCompleted(ActionRequest, BatchActionResult),
+    RequestProjectDeletion(ComposeProjectName),
+    ProjectDeletionPlanReady(
+        ComposeProjectName,
+        Result<ComposeProjectDeletionPlan, crate::domain::GatewayError>,
+    ),
+    ConfirmProjectDeletion,
+    CancelProjectDeletion,
+    ProjectDeletionCompleted(ProjectDeletionResult),
+    RetryProjectNetworks,
 }
 
 struct AppWidgets {
@@ -112,7 +127,12 @@ impl SimpleComponent for App {
             selected_container: None,
             in_flight: BTreeSet::new(),
             pending_removal: None,
+            pending_project_deletion: None,
+            project_preparing: BTreeSet::new(),
+            project_deleting: BTreeSet::new(),
             last_result: None,
+            last_project_result: None,
+            last_project_error: None,
         };
         let outer = gtk::Box::new(gtk::Orientation::Vertical, 0);
         let header = gtk::HeaderBar::new();
@@ -209,6 +229,36 @@ impl SimpleComponent for App {
                 }
                 self.last_result = Some(result);
             }
+            AppMsg::RequestProjectDeletion(project) => {
+                self.prepare_project_deletion(project, &sender);
+            }
+            AppMsg::ProjectDeletionPlanReady(project, result) => {
+                self.project_preparing.remove(&project);
+                match result {
+                    Ok(plan) => self.pending_project_deletion = Some(plan),
+                    Err(error) => {
+                        self.last_project_result = None;
+                        self.last_result = None;
+                        self.pending_removal = None;
+                        self.pending_project_deletion = None;
+                        self.last_project_error = Some(error.safe_message.to_string());
+                    }
+                }
+            }
+            AppMsg::ConfirmProjectDeletion => {
+                if let Some(plan) = self.pending_project_deletion.take() {
+                    self.run_project_deletion(plan, &sender);
+                }
+            }
+            AppMsg::CancelProjectDeletion => self.pending_project_deletion = None,
+            AppMsg::ProjectDeletionCompleted(result) => {
+                self.project_deleting.remove(&result.plan.project_key);
+                self.last_project_error = None;
+                self.last_project_result = Some(result);
+            }
+            AppMsg::RetryProjectNetworks => {
+                self.retry_project_networks(&sender);
+            }
         }
     }
 
@@ -216,20 +266,37 @@ impl SimpleComponent for App {
         widgets
             .connection
             .set_label(&connection_text(&self.view.connection));
-        widgets
-            .result
-            .set_label(&result_text(self.last_result.as_ref()));
+        widgets.result.set_label(&combined_result_text(
+            self.last_result.as_ref(),
+            self.last_project_result.as_ref(),
+            self.last_project_error.as_deref(),
+        ));
         render_confirmation(
             &widgets.confirmation,
             self.pending_removal.as_ref(),
+            self.pending_project_deletion.as_ref(),
+            self.last_project_result.as_ref(),
             &sender,
         );
         let scroll_position = widgets.scroll.vadjustment().value();
+        let can_delete_projects = matches!(self.view.connection, ConnectionState::Connected(_))
+            && self
+                .view
+                .snapshot
+                .category_is_fresh(ResourceCategoryKind::Containers)
+            && self
+                .view
+                .snapshot
+                .category_is_fresh(ResourceCategoryKind::Networks);
         render_workloads(
             &widgets.workloads,
             &workload_tree(&self.view, &self.query),
+            !self.query.trim().is_empty(),
             &self.expanded_projects,
             &self.in_flight,
+            can_delete_projects,
+            &self.project_preparing,
+            &self.project_deleting,
             self.selected_container.as_ref(),
             &sender,
         );
@@ -253,6 +320,60 @@ impl App {
         self.runtime.spawn(async move {
             let result = sync.perform(request.clone()).await;
             let _ = input_sender.send(AppMsg::ActionCompleted(request, result));
+        });
+    }
+
+    fn prepare_project_deletion(
+        &mut self,
+        project: ComposeProjectName,
+        sender: &ComponentSender<Self>,
+    ) {
+        if !self.project_preparing.insert(project.clone()) {
+            return;
+        }
+        self.last_project_error = None;
+        let sync = self.sync.clone();
+        let input_sender = sender.input_sender().clone();
+        self.runtime.spawn(async move {
+            let result = sync.prepare_project_deletion(project.clone()).await;
+            let _ = input_sender.send(AppMsg::ProjectDeletionPlanReady(project, result));
+        });
+    }
+
+    fn run_project_deletion(
+        &mut self,
+        plan: ComposeProjectDeletionPlan,
+        sender: &ComponentSender<Self>,
+    ) {
+        if !self.project_deleting.insert(plan.project_key.clone()) {
+            return;
+        }
+        let sync = self.sync.clone();
+        let input_sender = sender.input_sender().clone();
+        self.runtime.spawn(async move {
+            let result = sync.delete_project(plan).await;
+            let _ = input_sender.send(AppMsg::ProjectDeletionCompleted(result));
+        });
+    }
+
+    fn retry_project_networks(&mut self, sender: &ComponentSender<Self>) {
+        let Some(previous) = self.last_project_result.as_ref() else {
+            return;
+        };
+        if previous.remaining_retry_targets.is_empty()
+            || !self
+                .project_deleting
+                .insert(previous.plan.project_key.clone())
+        {
+            return;
+        }
+        let plan = previous.plan.clone();
+        let targets = previous.remaining_retry_targets.clone();
+        let sync = self.sync.clone();
+        let input_sender = sender.input_sender().clone();
+        self.runtime.spawn(async move {
+            let result = sync.retry_project_networks(plan, targets).await;
+            let _ = input_sender.send(AppMsg::ProjectDeletionCompleted(result));
         });
     }
 
@@ -302,11 +423,35 @@ fn workload_tree(view: &InventoryView, query: &str) -> WorkloadTree {
 
 fn render_confirmation(
     box_: &gtk::Box,
-    target: Option<&ContainerTarget>,
+    container_target: Option<&ContainerTarget>,
+    project_plan: Option<&ComposeProjectDeletionPlan>,
+    project_result: Option<&ProjectDeletionResult>,
     sender: &ComponentSender<App>,
 ) {
     clear_box(box_);
-    let Some(target) = target else {
+    if let Some(plan) = project_plan {
+        render_project_deletion_confirmation(box_, plan, sender);
+        return;
+    }
+    if project_result.is_some_and(|result| !result.remaining_retry_targets.is_empty()) {
+        box_.add_css_class("card");
+        let prompt = gtk::Label::new(Some(
+            "Confirmed Compose network cleanup did not complete. Retry only the exact network IDs shown in the result.",
+        ));
+        prompt.set_xalign(0.0);
+        prompt.set_hexpand(true);
+        prompt.set_wrap(true);
+        let retry = gtk::Button::with_label("Retry network cleanup");
+        retry.add_css_class("destructive-action");
+        let retry_sender = sender.input_sender().clone();
+        retry.connect_clicked(move |_| {
+            let _ = retry_sender.send(AppMsg::RetryProjectNetworks);
+        });
+        box_.append(&prompt);
+        box_.append(&retry);
+        return;
+    }
+    let Some(target) = container_target else {
         return;
     };
     box_.add_css_class("card");
@@ -334,20 +479,97 @@ fn render_confirmation(
     box_.append(&confirm);
 }
 
+fn render_project_deletion_confirmation(
+    box_: &gtk::Box,
+    plan: &ComposeProjectDeletionPlan,
+    sender: &ComponentSender<App>,
+) {
+    box_.add_css_class("card");
+    let prompt = gtk::Label::new(Some(&format!(
+        "Delete Compose project '{}' using the default down-equivalent scope?",
+        plan.project_key.as_str()
+    )));
+    prompt.set_xalign(0.0);
+    prompt.add_css_class("title-4");
+    let containers = plan
+        .containers
+        .iter()
+        .map(|target| {
+            format!(
+                "{} ({})",
+                target.display_name,
+                target.container_id.display_short()
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    let networks = plan
+        .networks
+        .iter()
+        .map(|target| {
+            format!(
+                "{} ({})",
+                target.display_name,
+                target.network_id.display_short()
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    let details = gtk::Label::new(Some(&format!(
+        "Containers to stop and remove: {}. Compose-labelled networks to remove after all containers are absent: {}. Volumes, images, external networks, unlabelled networks, and unrelated resources will be preserved.",
+        if containers.is_empty() {
+            "none"
+        } else {
+            &containers
+        },
+        if networks.is_empty() {
+            "none"
+        } else {
+            &networks
+        },
+    )));
+    details.set_xalign(0.0);
+    details.set_wrap(true);
+    let actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let cancel = gtk::Button::with_label("Cancel");
+    let confirm = gtk::Button::with_label("Delete project");
+    confirm.add_css_class("destructive-action");
+    let cancel_sender = sender.input_sender().clone();
+    cancel.connect_clicked(move |_| {
+        let _ = cancel_sender.send(AppMsg::CancelProjectDeletion);
+    });
+    let confirm_sender = sender.input_sender().clone();
+    confirm.connect_clicked(move |_| {
+        let _ = confirm_sender.send(AppMsg::ConfirmProjectDeletion);
+    });
+    actions.append(&cancel);
+    actions.append(&confirm);
+    box_.append(&prompt);
+    box_.append(&details);
+    box_.append(&actions);
+}
+
+#[allow(clippy::too_many_arguments)]
 fn render_workloads(
     box_: &gtk::Box,
     tree: &WorkloadTree,
+    search_is_active: bool,
     expanded_projects: &BTreeSet<ComposeProjectName>,
     in_flight: &BTreeSet<ContainerId>,
+    can_delete_projects: bool,
+    project_preparing: &BTreeSet<ComposeProjectName>,
+    project_deleting: &BTreeSet<ComposeProjectName>,
     selected: Option<&ContainerId>,
     sender: &ComponentSender<App>,
 ) {
     clear_box(box_);
     if tree.projects.is_empty() && tree.standalone.is_empty() {
-        let empty = gtk::Label::new(Some(if tree.actions_available {
-            "No matching containers."
-        } else {
+        let empty = gtk::Label::new(Some(if !tree.actions_available {
             "Container inventory is loading or unavailable."
+        } else if search_is_active {
+            "No containers match the current search."
+        } else {
+            "No containers exist on this Docker Engine. If the Docker CLI shows containers, it may be using a different context or endpoint."
         }));
         empty.set_xalign(0.0);
         empty.add_css_class("dim-label");
@@ -355,7 +577,17 @@ fn render_workloads(
         return;
     }
     for group in &tree.projects {
-        render_project(box_, group, expanded_projects, in_flight, selected, sender);
+        render_project(
+            box_,
+            group,
+            expanded_projects,
+            in_flight,
+            can_delete_projects,
+            project_preparing,
+            project_deleting,
+            selected,
+            sender,
+        );
     }
     if !tree.standalone.is_empty() {
         let standalone = gtk::Label::new(Some("Standalone"));
@@ -368,11 +600,15 @@ fn render_workloads(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn render_project(
     root: &gtk::Box,
     group: &ComposeProjectGroup,
     expanded_projects: &BTreeSet<ComposeProjectName>,
     in_flight: &BTreeSet<ContainerId>,
+    can_delete_projects: bool,
+    project_preparing: &BTreeSet<ComposeProjectName>,
+    project_deleting: &BTreeSet<ComposeProjectName>,
     selected: Option<&ContainerId>,
     sender: &ComponentSender<App>,
 ) {
@@ -400,6 +636,7 @@ fn render_project(
     let stop = action_button("Stop active", "Stop active project containers");
     let start_targets = targets_for_ids(group, &group.eligibility.start_targets);
     let stop_targets = targets_for_ids(group, &group.eligibility.stop_targets);
+    let stop_busy = has_in_flight(&stop_targets, in_flight);
     start.set_sensitive(!start_targets.is_empty() && !has_in_flight(&start_targets, in_flight));
     stop.set_sensitive(!stop_targets.is_empty() && !has_in_flight(&stop_targets, in_flight));
     let start_sender = sender.input_sender().clone();
@@ -416,8 +653,24 @@ fn render_project(
             stop_targets.clone(),
         )));
     });
+    let delete = action_button(
+        "Delete project",
+        "Stop and remove this Compose project and its Compose-labelled networks after confirmation",
+    );
+    delete.add_css_class("destructive-action");
+    let project_busy =
+        project_preparing.contains(&group.key) || project_deleting.contains(&group.key);
+    delete.set_sensitive(
+        can_delete_projects && group.transitioning_count == 0 && !project_busy && !stop_busy,
+    );
+    let project = group.key.clone();
+    let delete_sender = sender.input_sender().clone();
+    delete.connect_clicked(move |_| {
+        let _ = delete_sender.send(AppMsg::RequestProjectDeletion(project.clone()));
+    });
     actions.append(&start);
     actions.append(&stop);
+    actions.append(&delete);
     children.append(&actions);
     for member in &group.members {
         render_member(&children, member, in_flight, selected, sender);
@@ -611,6 +864,65 @@ fn result_text(result: Option<&BatchActionResult>) -> String {
         .collect::<Vec<_>>()
         .join("; ");
     format!("{headline} {details}")
+}
+
+fn combined_result_text(
+    action_result: Option<&BatchActionResult>,
+    project_result: Option<&ProjectDeletionResult>,
+    project_error: Option<&str>,
+) -> String {
+    let mut messages = Vec::new();
+    if let Some(project_error) = project_error {
+        messages.push(project_error.to_owned());
+    }
+    if let Some(project_result) = project_result {
+        let headline = match project_result.overall {
+            ProjectDeletionOverall::Succeeded => "Compose project deletion completed.",
+            ProjectDeletionOverall::CompletedWithErrors => {
+                "Compose project deletion completed with errors."
+            }
+            ProjectDeletionOverall::Cancelled => "Compose project deletion was cancelled.",
+            ProjectDeletionOverall::ReconciliationRequired => {
+                "Compose project deletion requires a new confirmation."
+            }
+        };
+        let details = project_result
+            .target_results
+            .iter()
+            .map(|target| match &target.error {
+                Some(error) => format!(
+                    "{} {}: {} ({})",
+                    target.phase.display(),
+                    target.display_name,
+                    deletion_outcome_text(target.outcome),
+                    error
+                ),
+                None => format!(
+                    "{} {}: {}",
+                    target.phase.display(),
+                    target.display_name,
+                    deletion_outcome_text(target.outcome)
+                ),
+            })
+            .collect::<Vec<_>>()
+            .join("; ");
+        messages.push(format!("{headline} {} {details}", project_result.summary));
+    }
+    let action = result_text(action_result);
+    if !action.is_empty() {
+        messages.push(action);
+    }
+    messages.join(" ")
+}
+
+fn deletion_outcome_text(outcome: crate::domain::DeletionOutcome) -> &'static str {
+    match outcome {
+        crate::domain::DeletionOutcome::Succeeded => "succeeded",
+        crate::domain::DeletionOutcome::AlreadyAbsent => "already absent",
+        crate::domain::DeletionOutcome::Skipped => "skipped",
+        crate::domain::DeletionOutcome::Failed => "failed",
+        crate::domain::DeletionOutcome::Cancelled => "cancelled",
+    }
 }
 
 trait ContainerStateText {

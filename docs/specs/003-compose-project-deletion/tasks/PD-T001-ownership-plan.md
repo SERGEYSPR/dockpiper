@@ -5,7 +5,7 @@ requirements: [PD-FR-001, PD-FR-002, PD-FR-003, PD-FR-004, PD-FR-006, PD-FR-016]
 acceptance: [PD-AC-002, PD-AC-003]
 depends_on: [WM-T007]
 parallel: false
-status: planned
+status: implemented
 ---
 
 # Implement network ownership and immutable deletion planning
@@ -30,4 +30,3 @@ and post-confirmation immutability.
 ## Done when
 
 The plan cannot represent volumes/images or grow after confirmation.
-

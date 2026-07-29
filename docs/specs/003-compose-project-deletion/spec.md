@@ -1,6 +1,6 @@
 # Feature Specification 003: Compose Project Deletion
 
-Status: Draft  
+Status: Implemented; acceptance evidence in progress
 Roadmap: [R3](../../product/roadmap.md)  
 Product requirements: PR-006, PR-011
 
@@ -121,4 +121,3 @@ exact retry becomes available without broad network discovery.
 - Force removal.
 - Removing newly discovered or unconfirmed resources.
 - General network-management UI.
-

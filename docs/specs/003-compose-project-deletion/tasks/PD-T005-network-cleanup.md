@@ -5,7 +5,7 @@ requirements: [PD-FR-003, PD-FR-004, PD-FR-011, PD-FR-012, PD-FR-013]
 acceptance: [PD-AC-001, PD-AC-002, PD-AC-003, PD-AC-007]
 depends_on: [PD-T004]
 parallel: false
-status: planned
+status: implemented; real Compose network fixture pending
 ---
 
 # Implement confirmed project-network cleanup
@@ -31,4 +31,3 @@ network, active foreign endpoint, and label-mismatch fixtures.
 
 Project networks are removed with default-down scope and all preserved-resource
 assertions pass.
-

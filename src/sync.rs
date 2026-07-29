@@ -5,13 +5,17 @@ use crate::{
     },
     domain::{
         ActionKind, ActionOutcome, ActionRequest, BatchActionResult, BatchOverall,
-        ConnectionGeneration, ConnectionState, DockerEvent, EventCursor, GatewayError,
-        GatewayErrorKind, InventorySnapshot, ResourceCategoryKind, TargetActionResult,
+        ComposeProjectDeletionPlan, ComposeProjectName, ConfirmedNetworkTarget,
+        ConnectionGeneration, ConnectionState, DeletionOutcome, DeletionPhase,
+        DeletionResourceKind, DeletionTargetResult, DockerEvent, EventCursor, GatewayError,
+        GatewayErrorKind, InventorySnapshot, ProjectDeletionOverall, ProjectDeletionResult,
+        ResourceCategoryKind, TargetActionResult, belongs_to_project, build_deletion_plan,
+        container_requires_stop, project_member_ids,
     },
 };
 use futures_util::{StreamExt, stream};
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -114,6 +118,19 @@ impl InventoryStore {
 enum SyncCommand {
     ManualRefresh,
     Lifecycle(ActionRequest, oneshot::Sender<BatchActionResult>),
+    PrepareProjectDeletion(
+        ComposeProjectName,
+        oneshot::Sender<Result<ComposeProjectDeletionPlan, GatewayError>>,
+    ),
+    DeleteProject(
+        ComposeProjectDeletionPlan,
+        oneshot::Sender<ProjectDeletionResult>,
+    ),
+    RetryProjectNetworks(
+        ComposeProjectDeletionPlan,
+        Vec<ConfirmedNetworkTarget>,
+        oneshot::Sender<ProjectDeletionResult>,
+    ),
     SetEndpoint(EndpointSettings),
     Shutdown,
 }
@@ -156,6 +173,71 @@ impl SyncHandle {
         if self
             .commands
             .send(SyncCommand::Lifecycle(request, response))
+            .await
+            .is_err()
+        {
+            return fallback;
+        }
+        receiver.await.unwrap_or(fallback)
+    }
+
+    /// Captures a fresh exact project-deletion plan without mutating Docker resources.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if Docker is unavailable or the required inventory is not current.
+    pub async fn prepare_project_deletion(
+        &self,
+        project: ComposeProjectName,
+    ) -> Result<ComposeProjectDeletionPlan, GatewayError> {
+        let unavailable = GatewayError::new(
+            GatewayErrorKind::DaemonUnavailable,
+            "Docker is not connected for project deletion.",
+        );
+        let (response, receiver) = oneshot::channel();
+        if self
+            .commands
+            .send(SyncCommand::PrepareProjectDeletion(project, response))
+            .await
+            .is_err()
+        {
+            return Err(unavailable);
+        }
+        receiver.await.unwrap_or(Err(unavailable))
+    }
+
+    pub async fn delete_project(&self, plan: ComposeProjectDeletionPlan) -> ProjectDeletionResult {
+        let unavailable = GatewayError::new(
+            GatewayErrorKind::DaemonUnavailable,
+            "Docker is not connected for project deletion.",
+        );
+        let fallback = ProjectDeletionResult::unavailable(plan.clone(), &unavailable);
+        let (response, receiver) = oneshot::channel();
+        if self
+            .commands
+            .send(SyncCommand::DeleteProject(plan, response))
+            .await
+            .is_err()
+        {
+            return fallback;
+        }
+        receiver.await.unwrap_or(fallback)
+    }
+
+    pub async fn retry_project_networks(
+        &self,
+        plan: ComposeProjectDeletionPlan,
+        targets: Vec<ConfirmedNetworkTarget>,
+    ) -> ProjectDeletionResult {
+        let unavailable = GatewayError::new(
+            GatewayErrorKind::DaemonUnavailable,
+            "Docker is not connected for project network cleanup.",
+        );
+        let fallback = ProjectDeletionResult::unavailable(plan.clone(), &unavailable);
+        let (response, receiver) = oneshot::channel();
+        if self
+            .commands
+            .send(SyncCommand::RetryProjectNetworks(plan, targets, response))
             .await
             .is_err()
         {
@@ -326,6 +408,24 @@ impl SyncRunner {
                 let _ = response.send(BatchActionResult::unavailable(&request, &unavailable));
                 RetryDecision::Retry
             }
+            Some(SyncCommand::PrepareProjectDeletion(_, response)) => {
+                let _ = response.send(Err(GatewayError::new(
+                    GatewayErrorKind::DaemonUnavailable,
+                    "Docker is reconnecting; wait for a current inventory before deleting a project.",
+                )));
+                RetryDecision::Retry
+            }
+            Some(
+                SyncCommand::DeleteProject(plan, response)
+                | SyncCommand::RetryProjectNetworks(plan, _, response),
+            ) => {
+                let error = GatewayError::new(
+                    GatewayErrorKind::DaemonUnavailable,
+                    "Docker is reconnecting; wait for a current inventory before deleting a project.",
+                );
+                let _ = response.send(ProjectDeletionResult::unavailable(plan, &error));
+                RetryDecision::Retry
+            }
             Some(SyncCommand::Shutdown) | None => RetryDecision::Shutdown,
         }
     }
@@ -443,6 +543,28 @@ impl SyncRunner {
                         self.refresh_category(generation, gateway.as_ref(), ResourceCategoryKind::Containers).await;
                         let _ = response.send(result);
                     }
+                    Some(SyncCommand::PrepareProjectDeletion(project, response)) => {
+                        self.refresh_all(generation, gateway.as_ref()).await;
+                        let snapshot = self.synchronizer.store.current().snapshot;
+                        let result = build_deletion_plan(
+                            project,
+                            generation,
+                            snapshot.captured_at,
+                            &snapshot.containers.values,
+                            snapshot.containers.freshness,
+                            &snapshot.networks.values,
+                            snapshot.networks.freshness,
+                        );
+                        let _ = response.send(result);
+                    }
+                    Some(SyncCommand::DeleteProject(plan, response)) => {
+                        let result = self.execute_project_deletion(generation, gateway.as_ref(), plan).await;
+                        let _ = response.send(result);
+                    }
+                    Some(SyncCommand::RetryProjectNetworks(plan, targets, response)) => {
+                        let result = self.retry_project_networks(generation, gateway.as_ref(), plan, targets).await;
+                        let _ = response.send(result);
+                    }
                     Some(SyncCommand::SetEndpoint(new_settings)) => {
                         *settings = new_settings;
                         return SessionDecision::ChangedEndpoint;
@@ -465,6 +587,474 @@ impl SyncRunner {
                 }
             }
         }
+    }
+
+    #[allow(clippy::too_many_lines)]
+    async fn execute_project_deletion(
+        &self,
+        generation: ConnectionGeneration,
+        gateway: &dyn DockerGateway,
+        plan: ComposeProjectDeletionPlan,
+    ) -> ProjectDeletionResult {
+        if plan.connection_generation != generation {
+            let error = GatewayError::new(
+                GatewayErrorKind::Conflict,
+                "Docker reconnected after confirmation; review the project again before deleting it.",
+            );
+            return ProjectDeletionResult::unavailable(plan, &error);
+        }
+
+        self.refresh_all(generation, gateway).await;
+        let initial = self.synchronizer.store.current().snapshot;
+        if let Err(error) = deletion_inventory_error(&initial) {
+            return ProjectDeletionResult::unavailable(plan, &error);
+        }
+        let mut result = project_result(plan);
+        let mut current_by_id: BTreeMap<_, _> = initial
+            .containers
+            .values
+            .iter()
+            .map(|container| (container.id.clone(), container))
+            .collect();
+
+        result.current_phase = DeletionPhase::StopContainers;
+        let mut stop_failed = false;
+        let confirmed_containers = result.plan.containers.clone();
+        for target in &confirmed_containers {
+            if self.cancellation.is_cancelled() {
+                record_cancelled_containers(&mut result, DeletionPhase::StopContainers, target);
+                result.overall = ProjectDeletionOverall::Cancelled;
+                set_summary(
+                    &mut result,
+                    "Project deletion was cancelled before the next Docker request.",
+                );
+                return result;
+            }
+            match current_by_id.get(&target.container_id) {
+                None => result.target_results.push(container_result(
+                    DeletionPhase::StopContainers,
+                    target,
+                    DeletionOutcome::AlreadyAbsent,
+                    None,
+                )),
+                Some(container)
+                    if !belongs_to_project(&container.labels, &result.plan.project_key) =>
+                {
+                    result.target_results.push(container_result(
+                        DeletionPhase::StopContainers,
+                        target,
+                        DeletionOutcome::Skipped,
+                        Some(GatewayError::new(
+                            GatewayErrorKind::Conflict,
+                            "A confirmed container no longer belongs to this Compose project.",
+                        )),
+                    ));
+                    stop_failed = true;
+                }
+                Some(container) if !container_requires_stop(&container.state) => {
+                    result.target_results.push(container_result(
+                        DeletionPhase::StopContainers,
+                        target,
+                        DeletionOutcome::Skipped,
+                        None,
+                    ));
+                }
+                Some(_) => match gateway.stop_container(&target.container_id).await {
+                    Ok(()) => result.target_results.push(container_result(
+                        DeletionPhase::StopContainers,
+                        target,
+                        DeletionOutcome::Succeeded,
+                        None,
+                    )),
+                    Err(error) if error.kind == GatewayErrorKind::NotFound => {
+                        result.target_results.push(container_result(
+                            DeletionPhase::StopContainers,
+                            target,
+                            DeletionOutcome::AlreadyAbsent,
+                            None,
+                        ));
+                    }
+                    Err(error) => {
+                        result.target_results.push(container_result(
+                            DeletionPhase::StopContainers,
+                            target,
+                            DeletionOutcome::Failed,
+                            Some(error),
+                        ));
+                        stop_failed = true;
+                    }
+                },
+            }
+        }
+        if stop_failed {
+            result.overall = ProjectDeletionOverall::CompletedWithErrors;
+            set_summary(
+                &mut result,
+                "No containers or networks were removed because stopping the project did not complete.",
+            );
+            return result;
+        }
+
+        self.refresh_all(generation, gateway).await;
+        let after_stop = self.synchronizer.store.current().snapshot;
+        if let Err(error) = deletion_inventory_error(&after_stop) {
+            return finish_with_refresh_error(result, &error);
+        }
+        result.current_phase = DeletionPhase::RevalidateMembership;
+        let planned_ids: BTreeSet<_> = result
+            .plan
+            .containers
+            .iter()
+            .map(|target| target.container_id.clone())
+            .collect();
+        let actual_ids =
+            project_member_ids(&after_stop.containers.values, &result.plan.project_key);
+        if actual_ids.iter().any(|id| !planned_ids.contains(id)) {
+            result.overall = ProjectDeletionOverall::ReconciliationRequired;
+            set_summary(
+                &mut result,
+                "New unconfirmed project containers were discovered; review the project again before deleting it.",
+            );
+            return result;
+        }
+
+        current_by_id = after_stop
+            .containers
+            .values
+            .iter()
+            .map(|container| (container.id.clone(), container))
+            .collect();
+        result.current_phase = DeletionPhase::RemoveContainers;
+        let mut removal_failed = false;
+        for target in &confirmed_containers {
+            if self.cancellation.is_cancelled() {
+                record_cancelled_containers(&mut result, DeletionPhase::RemoveContainers, target);
+                result.overall = ProjectDeletionOverall::Cancelled;
+                set_summary(
+                    &mut result,
+                    "Project deletion was cancelled before the next Docker request.",
+                );
+                return result;
+            }
+            match current_by_id.get(&target.container_id) {
+                None => result.target_results.push(container_result(
+                    DeletionPhase::RemoveContainers,
+                    target,
+                    DeletionOutcome::AlreadyAbsent,
+                    None,
+                )),
+                Some(container)
+                    if !belongs_to_project(&container.labels, &result.plan.project_key) =>
+                {
+                    result.target_results.push(container_result(
+                        DeletionPhase::RemoveContainers,
+                        target,
+                        DeletionOutcome::Skipped,
+                        Some(GatewayError::new(
+                            GatewayErrorKind::Conflict,
+                            "A confirmed container no longer belongs to this Compose project.",
+                        )),
+                    ));
+                    removal_failed = true;
+                }
+                Some(_) => match gateway.remove_container(&target.container_id).await {
+                    Ok(()) => result.target_results.push(container_result(
+                        DeletionPhase::RemoveContainers,
+                        target,
+                        DeletionOutcome::Succeeded,
+                        None,
+                    )),
+                    Err(error) if error.kind == GatewayErrorKind::NotFound => {
+                        result.target_results.push(container_result(
+                            DeletionPhase::RemoveContainers,
+                            target,
+                            DeletionOutcome::AlreadyAbsent,
+                            None,
+                        ));
+                    }
+                    Err(error) => {
+                        result.target_results.push(container_result(
+                            DeletionPhase::RemoveContainers,
+                            target,
+                            DeletionOutcome::Failed,
+                            Some(error),
+                        ));
+                        removal_failed = true;
+                    }
+                },
+            }
+        }
+
+        self.refresh_all(generation, gateway).await;
+        let after_removal = self.synchronizer.store.current().snapshot;
+        if let Err(error) = deletion_inventory_error(&after_removal) {
+            return finish_with_refresh_error(result, &error);
+        }
+        result.current_phase = DeletionPhase::VerifyContainersAbsent;
+        if removal_failed
+            || !project_member_ids(&after_removal.containers.values, &result.plan.project_key)
+                .is_empty()
+        {
+            result.overall = ProjectDeletionOverall::CompletedWithErrors;
+            set_summary(
+                &mut result,
+                "Compose networks were preserved because project containers remain or could not be removed.",
+            );
+            return result;
+        }
+
+        self.remove_confirmed_networks(generation, gateway, result)
+            .await
+    }
+
+    async fn retry_project_networks(
+        &self,
+        generation: ConnectionGeneration,
+        gateway: &dyn DockerGateway,
+        plan: ComposeProjectDeletionPlan,
+        targets: Vec<ConfirmedNetworkTarget>,
+    ) -> ProjectDeletionResult {
+        let confirmed: BTreeSet<_> = plan
+            .networks
+            .iter()
+            .map(|target| target.network_id.clone())
+            .collect();
+        let retry_targets: Vec<_> = targets
+            .into_iter()
+            .filter(|target| confirmed.contains(&target.network_id))
+            .collect();
+        if retry_targets.is_empty() {
+            let error = GatewayError::new(
+                GatewayErrorKind::InvalidRequest,
+                "No confirmed Compose networks are available for retry.",
+            );
+            return ProjectDeletionResult::unavailable(plan, &error);
+        }
+        if plan.connection_generation != generation {
+            let error = GatewayError::new(
+                GatewayErrorKind::Conflict,
+                "Docker reconnected after confirmation; review the project again before retrying network cleanup.",
+            );
+            return ProjectDeletionResult::unavailable(plan, &error);
+        }
+        self.refresh_all(generation, gateway).await;
+        let snapshot = self.synchronizer.store.current().snapshot;
+        if let Err(error) = deletion_inventory_error(&snapshot) {
+            return ProjectDeletionResult::unavailable(plan, &error);
+        }
+        let mut result = project_result(plan);
+        if !project_member_ids(&snapshot.containers.values, &result.plan.project_key).is_empty() {
+            result.overall = ProjectDeletionOverall::ReconciliationRequired;
+            set_summary(
+                &mut result,
+                "Compose networks were not retried because project containers are present.",
+            );
+            return result;
+        }
+        self.remove_network_targets(generation, gateway, result, retry_targets)
+            .await
+    }
+
+    async fn remove_confirmed_networks(
+        &self,
+        generation: ConnectionGeneration,
+        gateway: &dyn DockerGateway,
+        result: ProjectDeletionResult,
+    ) -> ProjectDeletionResult {
+        let targets = result.plan.networks.clone();
+        self.remove_network_targets(generation, gateway, result, targets)
+            .await
+    }
+
+    async fn remove_network_targets(
+        &self,
+        generation: ConnectionGeneration,
+        gateway: &dyn DockerGateway,
+        mut result: ProjectDeletionResult,
+        targets: Vec<ConfirmedNetworkTarget>,
+    ) -> ProjectDeletionResult {
+        result.current_phase = DeletionPhase::RemoveNetworks;
+        for target in &targets {
+            if self.cancellation.is_cancelled() {
+                result.target_results.push(network_result(
+                    DeletionPhase::RemoveNetworks,
+                    target,
+                    DeletionOutcome::Cancelled,
+                    Some(GatewayError::new(
+                        GatewayErrorKind::Cancelled,
+                        "The Docker action was cancelled.",
+                    )),
+                ));
+                result.overall = ProjectDeletionOverall::Cancelled;
+                set_summary(
+                    &mut result,
+                    "Project deletion was cancelled before the next Docker request.",
+                );
+                return result;
+            }
+            match gateway.inspect_network(&target.network_id).await {
+                Err(error) if error.kind == GatewayErrorKind::NotFound => {
+                    result.target_results.push(network_result(
+                        DeletionPhase::RemoveNetworks,
+                        target,
+                        DeletionOutcome::AlreadyAbsent,
+                        None,
+                    ));
+                }
+                Err(error) => {
+                    result.target_results.push(network_result(
+                        DeletionPhase::RemoveNetworks,
+                        target,
+                        DeletionOutcome::Failed,
+                        Some(error),
+                    ));
+                    result.remaining_retry_targets.push(target.clone());
+                }
+                Ok(network) if !belongs_to_project(&network.labels, &result.plan.project_key) => {
+                    result.target_results.push(network_result(
+                        DeletionPhase::RemoveNetworks,
+                        target,
+                        DeletionOutcome::Skipped,
+                        Some(GatewayError::new(
+                            GatewayErrorKind::Conflict,
+                            "The confirmed network no longer carries this Compose project label.",
+                        )),
+                    ));
+                }
+                Ok(_) => match gateway.remove_network(&target.network_id).await {
+                    Ok(()) => result.target_results.push(network_result(
+                        DeletionPhase::RemoveNetworks,
+                        target,
+                        DeletionOutcome::Succeeded,
+                        None,
+                    )),
+                    Err(error) if error.kind == GatewayErrorKind::NotFound => {
+                        result.target_results.push(network_result(
+                            DeletionPhase::RemoveNetworks,
+                            target,
+                            DeletionOutcome::AlreadyAbsent,
+                            None,
+                        ));
+                    }
+                    Err(error) => {
+                        result.target_results.push(network_result(
+                            DeletionPhase::RemoveNetworks,
+                            target,
+                            DeletionOutcome::Failed,
+                            Some(error),
+                        ));
+                        result.remaining_retry_targets.push(target.clone());
+                    }
+                },
+            }
+        }
+        self.refresh_all(generation, gateway).await;
+        result.current_phase = DeletionPhase::Complete;
+        if result.remaining_retry_targets.is_empty()
+            && !result
+                .target_results
+                .iter()
+                .any(|target| target.outcome == DeletionOutcome::Failed)
+        {
+            result.overall = ProjectDeletionOverall::Succeeded;
+            set_summary(
+                &mut result,
+                "Compose project containers and confirmed Compose networks were removed. Volumes, images, and external or unlabelled networks were preserved.",
+            );
+        } else {
+            result.overall = ProjectDeletionOverall::CompletedWithErrors;
+            set_summary(
+                &mut result,
+                "Project containers were removed, but one or more confirmed Compose networks need attention.",
+            );
+        }
+        result
+    }
+}
+
+fn deletion_inventory_error(snapshot: &InventorySnapshot) -> Result<(), GatewayError> {
+    if snapshot.category_is_fresh(ResourceCategoryKind::Containers)
+        && snapshot.category_is_fresh(ResourceCategoryKind::Networks)
+    {
+        Ok(())
+    } else {
+        Err(GatewayError::new(
+            GatewayErrorKind::DaemonUnavailable,
+            "A current container and network inventory is required before deleting a project.",
+        ))
+    }
+}
+
+fn project_result(plan: ComposeProjectDeletionPlan) -> ProjectDeletionResult {
+    ProjectDeletionResult {
+        plan,
+        current_phase: DeletionPhase::Refresh,
+        target_results: Vec::new(),
+        overall: ProjectDeletionOverall::CompletedWithErrors,
+        remaining_retry_targets: Vec::new(),
+        summary: String::new(),
+    }
+}
+
+fn finish_with_refresh_error(
+    mut result: ProjectDeletionResult,
+    error: &GatewayError,
+) -> ProjectDeletionResult {
+    result.overall = ProjectDeletionOverall::CompletedWithErrors;
+    result.summary = error.safe_message.to_string();
+    result
+}
+
+fn set_summary(result: &mut ProjectDeletionResult, summary: &str) {
+    result.summary.clear();
+    result.summary.push_str(summary);
+}
+
+fn container_result(
+    phase: DeletionPhase,
+    target: &crate::domain::ConfirmedContainerTarget,
+    outcome: DeletionOutcome,
+    error: Option<GatewayError>,
+) -> DeletionTargetResult {
+    DeletionTargetResult {
+        phase,
+        resource_kind: DeletionResourceKind::Container,
+        resource_id: target.container_id.as_str().to_owned(),
+        display_name: target.display_name.clone(),
+        outcome,
+        error,
+    }
+}
+
+fn record_cancelled_containers(
+    result: &mut ProjectDeletionResult,
+    phase: DeletionPhase,
+    target: &crate::domain::ConfirmedContainerTarget,
+) {
+    result.target_results.push(container_result(
+        phase,
+        target,
+        DeletionOutcome::Cancelled,
+        Some(GatewayError::new(
+            GatewayErrorKind::Cancelled,
+            "The Docker action was cancelled.",
+        )),
+    ));
+}
+
+fn network_result(
+    phase: DeletionPhase,
+    target: &ConfirmedNetworkTarget,
+    outcome: DeletionOutcome,
+    error: Option<GatewayError>,
+) -> DeletionTargetResult {
+    DeletionTargetResult {
+        phase,
+        resource_kind: DeletionResourceKind::Network,
+        resource_id: target.network_id.as_str().to_owned(),
+        display_name: target.display_name.clone(),
+        outcome,
+        error,
     }
 }
 
@@ -613,7 +1203,7 @@ fn reconnect_delay(attempt: u32) -> Duration {
 #[cfg(test)]
 mod tests {
     use super::{
-        InventoryStore, Synchronizer, execute_action_request, reconnect_delay,
+        InventoryStore, SyncRunner, Synchronizer, execute_action_request, reconnect_delay,
         schedule_invalidation,
     };
     use crate::{
@@ -622,10 +1212,11 @@ mod tests {
             EndpointEnvironment, EndpointSettings, SocketProbe,
         },
         domain::{
-            ActionKind, ActionOutcome, ActionRequest, BatchOverall, ConnectionInfo, ContainerId,
-            ContainerState, ContainerSummary, ContainerTarget, DockerEvent, DockerEventAction,
-            EngineEndpoint, GatewayError, GatewayErrorKind, ImageSummary, NetworkSummary,
-            ResourceCategoryKind, ResourceFreshness, VolumeSummary,
+            ActionKind, ActionOutcome, ActionRequest, BatchOverall, COMPOSE_PROJECT_LABEL,
+            ConnectionGeneration, ConnectionInfo, ContainerId, ContainerState, ContainerSummary,
+            ContainerTarget, DockerEvent, DockerEventAction, EngineEndpoint, GatewayError,
+            GatewayErrorKind, ImageSummary, NetworkId, NetworkSummary, ProjectDeletionOverall,
+            ResourceCategoryKind, ResourceFreshness, VolumeSummary, build_deletion_plan,
         },
     };
     use async_trait::async_trait;
@@ -635,7 +1226,7 @@ mod tests {
         path::Path,
         sync::{
             Arc, Mutex,
-            atomic::{AtomicUsize, Ordering},
+            atomic::{AtomicBool, AtomicUsize, Ordering},
         },
         time::Duration,
     };
@@ -697,6 +1288,20 @@ mod tests {
 
     struct ActionGateway;
 
+    #[derive(Clone)]
+    struct DeletionGateway {
+        state: Arc<Mutex<DeletionState>>,
+    }
+
+    struct DeletionState {
+        containers: Vec<ContainerSummary>,
+        networks: Vec<NetworkSummary>,
+        calls: Vec<String>,
+        fail_stop: bool,
+        inject_new_member_after_stop: bool,
+        fail_network_removal: bool,
+    }
+
     #[async_trait]
     impl DockerGateway for ActionGateway {
         async fn list_containers(&self) -> Result<Vec<ContainerSummary>, GatewayError> {
@@ -725,6 +1330,90 @@ mod tests {
                     "simulated failure",
                 ))
             }
+        }
+
+        async fn subscribe_events(
+            &self,
+            _: Option<crate::domain::EventCursor>,
+        ) -> Result<DockerEventStream, GatewayError> {
+            Ok(Box::pin(stream::pending()))
+        }
+    }
+
+    #[async_trait]
+    impl DockerGateway for DeletionGateway {
+        async fn list_containers(&self) -> Result<Vec<ContainerSummary>, GatewayError> {
+            Ok(lock_deletion_state(&self.state).containers.clone())
+        }
+
+        async fn list_images(&self) -> Result<Vec<ImageSummary>, GatewayError> {
+            Ok(Vec::new())
+        }
+
+        async fn list_volumes(&self) -> Result<Vec<VolumeSummary>, GatewayError> {
+            Ok(Vec::new())
+        }
+
+        async fn list_networks(&self) -> Result<Vec<NetworkSummary>, GatewayError> {
+            Ok(lock_deletion_state(&self.state).networks.clone())
+        }
+
+        async fn stop_container(&self, id: &ContainerId) -> Result<(), GatewayError> {
+            let mut state = lock_deletion_state(&self.state);
+            state.calls.push(format!("stop:{}", id.as_str()));
+            if state.fail_stop {
+                return Err(GatewayError::new(
+                    GatewayErrorKind::Conflict,
+                    "simulated stop failure",
+                ));
+            }
+            if let Some(container) = state
+                .containers
+                .iter_mut()
+                .find(|container| &container.id == id)
+            {
+                container.state = ContainerState::Exited;
+            }
+            if state.inject_new_member_after_stop {
+                state.inject_new_member_after_stop = false;
+                state
+                    .containers
+                    .push(compose_container("new-member", ContainerState::Running));
+            }
+            Ok(())
+        }
+
+        async fn remove_container(&self, id: &ContainerId) -> Result<(), GatewayError> {
+            let mut state = lock_deletion_state(&self.state);
+            state
+                .calls
+                .push(format!("remove-container:{}", id.as_str()));
+            state.containers.retain(|container| &container.id != id);
+            Ok(())
+        }
+
+        async fn inspect_network(&self, id: &NetworkId) -> Result<NetworkSummary, GatewayError> {
+            let mut state = lock_deletion_state(&self.state);
+            state.calls.push(format!("inspect-network:{}", id.as_str()));
+            state
+                .networks
+                .iter()
+                .find(|network| &network.id == id)
+                .cloned()
+                .ok_or_else(|| GatewayError::new(GatewayErrorKind::NotFound, "network absent"))
+        }
+
+        async fn remove_network(&self, id: &NetworkId) -> Result<(), GatewayError> {
+            let mut state = lock_deletion_state(&self.state);
+            state.calls.push(format!("remove-network:{}", id.as_str()));
+            if state.fail_network_removal {
+                return Err(GatewayError::new(
+                    GatewayErrorKind::Conflict,
+                    "simulated network conflict",
+                ));
+            }
+            state.networks.retain(|network| &network.id != id);
+            Ok(())
         }
 
         async fn subscribe_events(
@@ -775,6 +1464,72 @@ mod tests {
             networks: Vec::new(),
             labels: BTreeMap::new(),
         }
+    }
+
+    fn compose_container(id: &str, state: ContainerState) -> ContainerSummary {
+        let mut container = container(id);
+        container.state = state;
+        container
+            .labels
+            .insert(COMPOSE_PROJECT_LABEL.to_owned(), "demo".to_owned());
+        container
+    }
+
+    fn compose_network(id: &str) -> NetworkSummary {
+        let mut labels = BTreeMap::new();
+        labels.insert(COMPOSE_PROJECT_LABEL.to_owned(), "demo".to_owned());
+        NetworkSummary {
+            id: NetworkId::new(id).expect("test ID"),
+            name: id.to_owned(),
+            driver: None,
+            scope: None,
+            internal: false,
+            attachable: false,
+            ingress: false,
+            labels,
+            attached_endpoint_ids: Vec::new(),
+        }
+    }
+
+    fn lock_deletion_state(
+        state: &Arc<Mutex<DeletionState>>,
+    ) -> std::sync::MutexGuard<'_, DeletionState> {
+        match state.lock() {
+            Ok(state) => state,
+            Err(poisoned) => poisoned.into_inner(),
+        }
+    }
+
+    fn deletion_runner(store: InventoryStore) -> SyncRunner {
+        let gateway = TestGateway {
+            container_calls: Arc::new(AtomicUsize::new(0)),
+            volume_error: false,
+            events: Arc::new(Mutex::new(None)),
+        };
+        let (sender, receiver) = tokio::sync::mpsc::channel(1);
+        drop(sender);
+        SyncRunner {
+            synchronizer: test_synchronizer(store, gateway),
+            receiver,
+            cancellation: CancellationToken::new(),
+            manual_refresh_pending: Arc::new(AtomicBool::new(false)),
+        }
+    }
+
+    fn deletion_plan(
+        state: &Arc<Mutex<DeletionState>>,
+    ) -> crate::domain::ComposeProjectDeletionPlan {
+        let state = lock_deletion_state(state);
+        build_deletion_plan(
+            crate::domain::ComposeProjectName::new("demo").expect("project"),
+            ConnectionGeneration::default(),
+            std::time::SystemTime::now(),
+            &state.containers,
+            ResourceFreshness::Fresh,
+            &state.networks,
+            ResourceFreshness::Fresh,
+        )
+        .expect("fresh plan")
     }
 
     fn test_synchronizer(store: InventoryStore, gateway: TestGateway) -> Synchronizer {
@@ -938,5 +1693,163 @@ mod tests {
         assert_eq!(result.targets[0].outcome, ActionOutcome::Succeeded);
         assert_eq!(result.targets[1].display_name, "second");
         assert_eq!(result.targets[1].outcome, ActionOutcome::Failed);
+    }
+
+    #[tokio::test]
+    async fn project_deletion_stops_removes_then_cleans_only_confirmed_networks() {
+        let state = Arc::new(Mutex::new(DeletionState {
+            containers: vec![
+                compose_container("member", ContainerState::Running),
+                container("unrelated"),
+            ],
+            networks: vec![
+                compose_network("project-network"),
+                NetworkSummary {
+                    id: NetworkId::new("external-network").expect("test ID"),
+                    name: "external-network".to_owned(),
+                    driver: None,
+                    scope: None,
+                    internal: false,
+                    attachable: false,
+                    ingress: false,
+                    labels: BTreeMap::new(),
+                    attached_endpoint_ids: vec!["member".to_owned()],
+                },
+            ],
+            calls: Vec::new(),
+            fail_stop: false,
+            inject_new_member_after_stop: false,
+            fail_network_removal: false,
+        }));
+        let gateway = DeletionGateway {
+            state: state.clone(),
+        };
+        let runner = deletion_runner(InventoryStore::default());
+
+        let result = runner
+            .execute_project_deletion(
+                ConnectionGeneration::default(),
+                &gateway,
+                deletion_plan(&state),
+            )
+            .await;
+
+        assert_eq!(result.overall, ProjectDeletionOverall::Succeeded);
+        let state = lock_deletion_state(&state);
+        assert_eq!(
+            state.calls,
+            vec![
+                "stop:member",
+                "remove-container:member",
+                "inspect-network:project-network",
+                "remove-network:project-network",
+            ]
+        );
+        assert_eq!(state.containers.len(), 1);
+        assert_eq!(state.containers[0].id.as_str(), "unrelated");
+        assert_eq!(state.networks.len(), 1);
+        assert_eq!(state.networks[0].id.as_str(), "external-network");
+    }
+
+    #[tokio::test]
+    async fn project_deletion_stop_failure_is_a_hard_removal_barrier() {
+        let state = Arc::new(Mutex::new(DeletionState {
+            containers: vec![compose_container("member", ContainerState::Running)],
+            networks: vec![compose_network("project-network")],
+            calls: Vec::new(),
+            fail_stop: true,
+            inject_new_member_after_stop: false,
+            fail_network_removal: false,
+        }));
+        let gateway = DeletionGateway {
+            state: state.clone(),
+        };
+        let runner = deletion_runner(InventoryStore::default());
+
+        let result = runner
+            .execute_project_deletion(
+                ConnectionGeneration::default(),
+                &gateway,
+                deletion_plan(&state),
+            )
+            .await;
+
+        assert_eq!(result.overall, ProjectDeletionOverall::CompletedWithErrors);
+        let state = lock_deletion_state(&state);
+        assert_eq!(state.calls, vec!["stop:member"]);
+        assert_eq!(state.containers.len(), 1);
+        assert_eq!(state.networks.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn new_unconfirmed_member_aborts_before_container_removal() {
+        let state = Arc::new(Mutex::new(DeletionState {
+            containers: vec![compose_container("member", ContainerState::Running)],
+            networks: vec![compose_network("project-network")],
+            calls: Vec::new(),
+            fail_stop: false,
+            inject_new_member_after_stop: true,
+            fail_network_removal: false,
+        }));
+        let gateway = DeletionGateway {
+            state: state.clone(),
+        };
+        let runner = deletion_runner(InventoryStore::default());
+
+        let result = runner
+            .execute_project_deletion(
+                ConnectionGeneration::default(),
+                &gateway,
+                deletion_plan(&state),
+            )
+            .await;
+
+        assert_eq!(
+            result.overall,
+            ProjectDeletionOverall::ReconciliationRequired
+        );
+        assert_eq!(lock_deletion_state(&state).calls, vec!["stop:member"]);
+    }
+
+    #[tokio::test]
+    async fn failed_confirmed_network_is_retained_as_an_exact_retry_target() {
+        let state = Arc::new(Mutex::new(DeletionState {
+            containers: vec![compose_container("member", ContainerState::Exited)],
+            networks: vec![compose_network("project-network")],
+            calls: Vec::new(),
+            fail_stop: false,
+            inject_new_member_after_stop: false,
+            fail_network_removal: true,
+        }));
+        let gateway = DeletionGateway {
+            state: state.clone(),
+        };
+        let runner = deletion_runner(InventoryStore::default());
+
+        let result = runner
+            .execute_project_deletion(
+                ConnectionGeneration::default(),
+                &gateway,
+                deletion_plan(&state),
+            )
+            .await;
+
+        assert_eq!(result.overall, ProjectDeletionOverall::CompletedWithErrors);
+        assert_eq!(result.remaining_retry_targets.len(), 1);
+        assert_eq!(
+            result.remaining_retry_targets[0].network_id.as_str(),
+            "project-network"
+        );
+        lock_deletion_state(&state).fail_network_removal = false;
+        let retry = runner
+            .retry_project_networks(
+                ConnectionGeneration::default(),
+                &gateway,
+                result.plan,
+                result.remaining_retry_targets,
+            )
+            .await;
+        assert_eq!(retry.overall, ProjectDeletionOverall::Succeeded);
+        assert!(lock_deletion_state(&state).networks.is_empty());
     }
 }
