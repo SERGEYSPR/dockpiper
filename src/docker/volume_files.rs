@@ -3,7 +3,7 @@ use crate::domain::{GatewayError, GatewayErrorKind, NewVolume, VolumeSummary};
 use bollard::{
     Docker,
     models::{ContainerCreateBody, HostConfig, Mount, MountType, MountVolumeOptions},
-    query_parameters::CreateContainerOptionsBuilder,
+    query_parameters::{CreateContainerOptionsBuilder, InspectImageOptions},
 };
 use tokio_util::sync::CancellationToken;
 
@@ -46,7 +46,10 @@ async fn image(docker: &Docker) -> Result<String, GatewayError> {
         .map_err(|_| failed())?;
     images.sort_by_key(|i| i.size);
     for image in images.into_iter().take(32) {
-        let Ok(details) = docker.inspect_image(&image.id).await else {
+        let Ok(details) = docker
+            .inspect_image(&image.id, None::<InspectImageOptions>)
+            .await
+        else {
             continue;
         };
         if details.id.as_ref() == Some(&image.id)

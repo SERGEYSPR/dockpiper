@@ -17,7 +17,7 @@ struct Preview {
     source: gtk::Label,
     status: gtk::Label,
     buffer: gtk::TextBuffer,
-    pending: RefCell<Option<(gtk::FileChooserNative, glib::JoinHandle<()>)>>,
+    pending: RefCell<Option<glib::JoinHandle<()>>>,
 }
 
 impl ComposeFileTab {
@@ -99,9 +99,8 @@ impl ComposeFileTab {
             return;
         }
         let preview = &self.preview;
-        if let Some((chooser, task)) = preview.pending.take() {
+        if let Some(task) = preview.pending.take() {
             task.abort();
-            chooser.destroy();
         }
         preview.choose.set_sensitive(true);
         preview.source.set_label("No local file selected");
@@ -113,35 +112,31 @@ impl ComposeFileTab {
 
 impl Preview {
     fn pick(self: &Rc<Self>, parent: &gtk::Window) {
-        let chooser = gtk::FileChooserNative::new(
-            Some("Choose a local Compose file"),
-            Some(parent),
-            gtk::FileChooserAction::Open,
-            Some("Open"),
-            Some("Cancel"),
-        );
-        chooser.set_modal(true);
+        let chooser = gtk::FileDialog::builder()
+            .title("Choose a local Compose file")
+            .modal(true)
+            .build();
+        // Dropping the GTK future cancels the picker when the project changes.
+        let selection = chooser.open_future(Some(parent));
         let weak = Rc::downgrade(self);
-        let picker = chooser.clone();
         let task = glib::spawn_future_local(async move {
-            let response = picker.run_future().await;
+            let response = selection.await;
             let Some(preview) = weak.upgrade() else {
                 return;
             };
-            if response == gtk::ResponseType::Accept {
-                preview
-                    .load(
-                        picker
-                            .file()
-                            .filter(gio::File::is_native)
-                            .and_then(|f| f.path()),
-                    )
-                    .await;
+            match response {
+                Ok(file) => {
+                    preview.load(file.path().filter(|_| file.is_native())).await;
+                }
+                Err(error) if error.matches(gtk::DialogError::Failed) => {
+                    preview.status.set_label("Could not open the file chooser.");
+                }
+                Err(_) => {}
             }
             preview.pending.take();
             preview.choose.set_sensitive(true);
         });
-        self.pending.replace(Some((chooser, task)));
+        self.pending.replace(Some(task));
     }
 
     async fn load(&self, path: Option<std::path::PathBuf>) {

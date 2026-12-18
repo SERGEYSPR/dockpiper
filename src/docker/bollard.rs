@@ -18,9 +18,9 @@ use bollard::{
     API_DEFAULT_VERSION, Docker,
     errors::Error as BollardError,
     query_parameters::{
-        EventsOptionsBuilder, ListContainersOptionsBuilder, LogsOptionsBuilder,
-        RemoveContainerOptionsBuilder, RemoveImageOptionsBuilder, RemoveVolumeOptionsBuilder,
-        StatsOptionsBuilder,
+        EventsOptionsBuilder, InspectImageOptions, ListContainersOptionsBuilder,
+        LogsOptionsBuilder, RemoveContainerOptionsBuilder, RemoveImageOptionsBuilder,
+        RemoveVolumeOptionsBuilder, StatsOptionsBuilder,
     },
 };
 use futures_util::StreamExt;
@@ -149,7 +149,11 @@ impl BollardGateway {
     }
 
     async fn ensure_tag_free(&self, exact: &str) -> Result<(), GatewayError> {
-        match self.docker.inspect_image(exact).await {
+        match self
+            .docker
+            .inspect_image(exact, None::<InspectImageOptions>)
+            .await
+        {
             Err(BollardError::DockerResponseServerError {
                 status_code: 404, ..
             }) => Ok(()),
@@ -226,7 +230,8 @@ impl DockerGateway for BollardGateway {
     async fn inspect_image(&self, image_id: &ImageId) -> Result<ImageDetails, GatewayError> {
         let inspected = within_timeout(
             self.request_timeout,
-            self.docker.inspect_image(image_id.as_str()),
+            self.docker
+                .inspect_image(image_id.as_str(), None::<InspectImageOptions>),
         )
         .await?;
         convert_inspected_image(inspected)
@@ -262,7 +267,7 @@ impl DockerGateway for BollardGateway {
         })?;
         let verified = self
             .docker
-            .inspect_image(&exact)
+            .inspect_image(&exact, None::<InspectImageOptions>)
             .await
             .ok()
             .and_then(|img| img.id);
@@ -374,7 +379,7 @@ impl DockerGateway for BollardGateway {
         }
         let local = self
             .docker
-            .inspect_image(&target.exact())
+            .inspect_image(&target.exact(), None::<InspectImageOptions>)
             .await
             .ok()
             .and_then(|image| image.id);
@@ -450,7 +455,7 @@ impl DockerGateway for BollardGateway {
             ));
         }
         self.docker
-            .inspect_image(&exact)
+            .inspect_image(&exact, None::<InspectImageOptions>)
             .await
             .ok()
             .and_then(|image| image.id)
@@ -711,6 +716,7 @@ impl DockerGateway for BollardGateway {
             ),
         )
         .await
+        .map(|_| ())
     }
 
     async fn stop_container(&self, container_id: &ContainerId) -> Result<(), GatewayError> {
@@ -722,6 +728,7 @@ impl DockerGateway for BollardGateway {
             ),
         )
         .await
+        .map(|_| ())
     }
 
     async fn restart_container(&self, container_id: &ContainerId) -> Result<(), GatewayError> {

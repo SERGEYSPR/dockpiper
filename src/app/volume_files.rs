@@ -267,25 +267,23 @@ impl State {
         };
         let selected = self.selected();
         let lifetime = self.lifetime.borrow().clone();
-        let chooser = gtk::FileChooserNative::new(
-            Some("Export to a new local file"),
-            Some(window),
-            gtk::FileChooserAction::Save,
-            Some("Save"),
-            Some("Cancel"),
-        );
-        chooser.set_modal(true);
-        chooser.set_current_name(if all { "volume.tar" } else { "file.bin" });
+        let chooser = gtk::FileDialog::builder()
+            .title("Export to a new local file")
+            .modal(true)
+            .initial_name(if all { "volume.tar" } else { "file.bin" })
+            .build();
+        let destination = chooser.save_future(Some(window));
         let weak = Rc::downgrade(self);
         relm4::spawn_local(async move {
-            if chooser.run_future().await != gtk::ResponseType::Accept || lifetime.is_cancelled() {
+            let Ok(file) = destination.await else {
+                return;
+            };
+            if lifetime.is_cancelled() {
                 return;
             }
             let cancel = lifetime.clone();
-            let result = if let Some(path) = chooser
-                .file()
-                .filter(gio::File::is_native)
-                .and_then(|f| f.path())
+            let result = if file.is_native()
+                && let Some(path) = file.path()
             {
                 gio::spawn_blocking(move || {
                     save_private(

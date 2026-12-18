@@ -7,8 +7,9 @@ use crate::{
     },
 };
 use relm4::{
-    ComponentSender,
-    gtk::{self, gio, glib, prelude::*},
+    ComponentSender, adw,
+    adw::prelude::*,
+    gtk::{self, gio, glib},
 };
 use tokio_util::sync::CancellationToken;
 
@@ -176,24 +177,12 @@ pub(super) fn button(
 }
 
 async fn edit(parent: &gtk::Window, previous: Option<&str>, platform: &str) -> Option<Request> {
-    use gtk::ResponseType::{Accept, Cancel};
-    let dialog = gtk::Dialog::builder()
-        .title(if previous.is_some() {
-            "Rebuild image"
-        } else {
-            "New build"
-        })
-        .modal(true)
-        .transient_for(parent)
-        .destroy_with_parent(true)
-        .default_width(550)
-        .build();
-    let panel = dialog.content_area();
-    panel.set_spacing(8);
-    panel.set_margin_top(14);
-    panel.set_margin_bottom(14);
-    panel.set_margin_start(20);
-    panel.set_margin_end(20);
+    let title = if previous.is_some() {
+        "Rebuild image"
+    } else {
+        "New build"
+    };
+    let panel = gtk::Box::new(gtk::Orientation::Vertical, 8);
     let tag = entry(&panel, "Local image tag", "demo:dev");
     if let Some(previous) = previous {
         tag.set_text(previous);
@@ -208,16 +197,18 @@ async fn edit(parent: &gtk::Window, previous: Option<&str>, platform: &str) -> O
     let error = wrapped("");
     error.add_css_class("error");
     panel.append(&error);
-    dialog.add_button("Cancel", Cancel);
-    dialog
-        .add_button("Review files", Accept)
-        .add_css_class("suggested-action");
     loop {
-        if dialog.run_future().await != Accept {
-            dialog.close();
+        let dialog = adw::MessageDialog::new(Some(parent), Some(title), None);
+        dialog.set_default_width(550);
+        dialog.set_extra_child(Some(&panel));
+        dialog.add_responses(&[("cancel", "Cancel"), ("review", "Review files")]);
+        dialog.set_close_response("cancel");
+        dialog.set_response_appearance("review", adw::ResponseAppearance::Suggested);
+        let response = dialog.clone().choose_future().await;
+        dialog.set_extra_child(None::<&gtk::Widget>);
+        if response != "review" {
             return None;
         }
-        dialog.hide();
         let values = (
             folder.text().to_string(),
             files.text().to_string(),
@@ -230,38 +221,29 @@ async fn edit(parent: &gtk::Window, previous: Option<&str>, platform: &str) -> O
         .await;
         match prepared.unwrap_or(Err("Context preparation failed.")) {
             Ok((request, review)) => {
-                let check = gtk::Dialog::builder()
-                    .title("Review build")
-                    .modal(true)
-                    .transient_for(parent)
-                    .destroy_with_parent(true)
-                    .default_width(560)
-                    .build();
-                let body = check.content_area();
-                body.set_spacing(12);
-                body.set_margin_top(16);
-                body.set_margin_bottom(16);
-                body.set_margin_start(18);
-                body.set_margin_end(18);
-                body.append(&wrapped("This may replace the local tag. Build only trusted content. The Engine can download base images or ADD URLs. RUN has no network. Output and layers may expose secrets."));
+                let check = adw::MessageDialog::new(
+                    Some(parent),
+                    Some("Review build"),
+                    Some(
+                        "This may replace the local tag. Build only trusted content. The Engine can download base images or ADD URLs. RUN has no network. Output and layers may expose secrets.",
+                    ),
+                );
+                check.set_default_width(560);
                 let text = output_view("Reviewed build files");
                 text.buffer().set_text(&review);
                 text.set_wrap_mode(gtk::WrapMode::WordChar);
-                body.append(
+                check.set_extra_child(Some(
                     &gtk::ScrolledWindow::builder()
                         .child(&text)
                         .min_content_height(260)
                         .vexpand(true)
                         .build(),
-                );
-                check.add_button("Back", Cancel).grab_focus();
-                check
-                    .add_button("Start build", Accept)
-                    .add_css_class("suggested-action");
-                let response = check.run_future().await;
-                check.close();
-                if response == Accept {
-                    dialog.close();
+                ));
+                check.add_responses(&[("back", "Back"), ("start", "Start build")]);
+                check.set_close_response("back");
+                check.set_default_response(Some("back"));
+                check.set_response_appearance("start", adw::ResponseAppearance::Suggested);
+                if check.choose_future().await == "start" {
                     return Some(request);
                 }
                 error.set_label("");

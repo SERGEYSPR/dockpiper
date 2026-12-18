@@ -4,7 +4,7 @@ use crate::{
     domain::{ConnectionGeneration, ResourceCategoryKind},
 };
 use relm4::gtk::{self, gdk, glib, prelude::*};
-use std::{cell::RefCell, rc::Rc, time::Duration};
+use std::{cell::RefCell, num::NonZeroU16, rc::Rc, time::Duration};
 use tokio::sync::{mpsc, watch};
 use tokio_util::sync::CancellationToken;
 
@@ -207,10 +207,11 @@ impl Terminal {
 }
 
 impl Console {
-    fn dimensions(&self) -> Size {
+    fn dimensions(&self) -> (NonZeroU16, NonZeroU16) {
         let (width, height) = self.view.create_pango_layout(Some("M")).pixel_size();
         let cells = |space: i32, cell: i32, max: i32| {
-            u16::try_from(((space - 24) / cell.max(1)).clamp(2, max)).unwrap()
+            let count = ((space - 24) / cell.max(1)).clamp(2, max);
+            NonZeroU16::new(u16::try_from(count).unwrap()).expect("at least two cells")
         };
         (
             cells(self.view.height(), height, 120),
@@ -221,7 +222,7 @@ impl Console {
     fn open(self: &Rc<Self>, shell: crate::docker::terminal::Shell) -> Session {
         let (rows, cols) = self.dimensions();
         let (keyboard, input) = mpsc::channel(128);
-        let (resize, size) = watch::channel((rows, cols));
+        let (resize, size) = watch::channel((rows.get(), cols.get()));
         let (events, display) = mpsc::channel(16);
         let cancel = CancellationToken::new();
         let weak = Rc::downgrade(self);
@@ -269,8 +270,8 @@ impl Console {
         let (rows, cols) = self.dimensions();
         let mut changed = live.parser.screen().size() != (rows, cols);
         if changed {
-            live.parser.screen_mut().set_size(rows, cols);
-            live.size.send_replace((rows, cols));
+            live.parser.set_size(rows, cols);
+            live.size.send_replace((rows.get(), cols.get()));
         }
         for _ in 0..8 {
             match live.events.try_recv() {
@@ -297,6 +298,7 @@ impl Console {
         }
         if changed {
             let screen = live.parser.screen();
+            let cols = cols.get();
             let (row, col) = screen.cursor_position();
             let text = screen.rows(0, cols).collect::<Vec<_>>().join("\n");
             let buffer = self.view.buffer();

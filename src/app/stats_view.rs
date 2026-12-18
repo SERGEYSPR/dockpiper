@@ -233,11 +233,13 @@ impl StatsView {
     }
 }
 
+#[expect(
+    deprecated,
+    reason = "GTK 4.10 still needs StyleContext to resolve named CSS colors for Cairo"
+)]
 fn color(area: &gtk::DrawingArea, token: &str) -> gtk::gdk::RGBA {
     let context = area.style_context();
-    context
-        .lookup_color(token)
-        .unwrap_or_else(|| context.color())
+    context.lookup_color(token).unwrap_or_else(|| area.color())
 }
 
 type Segment = Vec<(f64, f64)>;

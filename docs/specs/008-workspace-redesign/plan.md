@@ -1,8 +1,9 @@
 # Workspace implementation plan
 
 **Stack** · Rust, GTK 4, libadwaita, Relm4, Tokio and Bollard under [ADR-001](../../decisions/ADR-001-rust-gtk-relm4.md).
-Use the existing GNOME 43 feature baseline in Cargo.toml. Avoid relying on newer widgets
-unless the supported distribution baseline has been checked.
+Relm4 0.11 uses the GNOME 44 feature set in Cargo.toml. The GTK bindings
+require GTK 4.10 to expose the accessibility APIs used by the workspace.
+The desktop build also requires libadwaita 1.3 and GLib 2.76 or newer.
 
 [Ordered tasks](tasks/README.md) · [Requirements](spec.md) · [Research](research.md) · [State](data-model.md) · [Contract](contracts/workspace.md) · [Checklist](checklist.md)
 

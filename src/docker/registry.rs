@@ -4,7 +4,7 @@ use http_body_util::{BodyExt, Empty, Limited};
 use hyper::{Request, body::Bytes};
 use hyper_util::{client::legacy::Client, rt::TokioExecutor};
 use sha2::{Digest, Sha256};
-use std::{num::NonZeroU16, time::Duration};
+use std::{fmt::Write as _, num::NonZeroU16, time::Duration};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RegistryReference {
@@ -114,7 +114,11 @@ fn parse_manifest(
             _ => Err(invalid_manifest()),
         };
     }
-    let digest = format!("sha256:{:x}", Sha256::digest(body));
+    let mut digest = String::with_capacity(7 + 64);
+    digest.push_str("sha256:");
+    for byte in Sha256::digest(body) {
+        write!(digest, "{byte:02x}").expect("writing to a String cannot fail");
+    }
     if header != Some(&digest) || json["schemaVersion"] != 2 {
         return Err(invalid_manifest());
     }
@@ -356,11 +360,11 @@ mod tests {
             None
         );
         let bytes = br#"{"schemaVersion":2,"config":{"digest":"sha256:abc"}}"#;
-        let digest = format!("sha256:{:x}", Sha256::digest(bytes));
+        let digest = "sha256:630bd41428b0d1ede77fff1b3cb8ff18ebc82fec62ee7b46b38c94ea761a5213";
         assert!(parse_manifest(200, Some("sha256:bad"), bytes).is_err());
         assert_eq!(
-            parse_manifest(200, Some(&digest), bytes).unwrap(),
-            Some((digest, "sha256:abc".into()))
+            parse_manifest(200, Some(digest), bytes).unwrap(),
+            Some((digest.into(), "sha256:abc".into()))
         );
     }
 

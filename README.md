@@ -141,8 +141,9 @@ cargo clippy --locked --no-default-features --all-targets -- -D warnings
 cargo test --locked --no-default-features
 ```
 
-To build the GTK application, install the GTK4 and libadwaita development
-packages supplied by your distribution, then run:
+The desktop build uses Relm4’s GNOME 44 feature set. Install development
+packages for GTK 4.10 or later, libadwaita 1.3 or later and GLib 2.76 or
+later, including `glib-compile-resources`. Then run the application.
 
 ```bash
 cargo run

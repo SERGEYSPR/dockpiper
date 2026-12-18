@@ -71,19 +71,15 @@ pub(super) fn visible_text(buffer: &gtk::TextBuffer) -> String {
 }
 
 async fn choose_file(parent: gtk::Window, text: String) {
-    let chooser = gtk::FileChooserNative::new(
-        Some("Export logs to a new file"),
-        Some(&parent),
-        gtk::FileChooserAction::Save,
-        Some("Save"),
-        Some("Cancel"),
-    );
-    chooser.set_modal(true);
-    chooser.set_current_name("logs.txt");
-    if chooser.run_future().await != gtk::ResponseType::Accept {
+    let chooser = gtk::FileDialog::builder()
+        .title("Export logs to a new file")
+        .modal(true)
+        .initial_name("logs.txt")
+        .build();
+    let Ok(file) = chooser.save_future(Some(&parent)).await else {
         return;
-    }
-    let (heading, detail) = if let Some(path) = chooser.file().and_then(|f| f.path()) {
+    };
+    let (heading, detail) = if let Some(path) = file.path() {
         match gtk::gio::spawn_blocking(move || write_new(&path, text.as_bytes())).await {
             Ok(Ok(())) => ("Logs exported", "The selected snapshot was saved."),
             Ok(Err(error)) if error.kind() == io::ErrorKind::AlreadyExists => (
