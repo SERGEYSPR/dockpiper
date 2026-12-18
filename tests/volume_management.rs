@@ -1,4 +1,4 @@
-use native_docker_desktop::{
+use dockpiper::{
     docker::{
         BollardGatewayFactory, DockerGatewayFactory, EndpointEnvironment, EndpointSettings,
         SystemSocketProbe, resolve_endpoint,
@@ -26,7 +26,7 @@ async fn local_engine_volume_projection_removal_race_and_project_preservation() 
         .duration_since(SystemTime::UNIX_EPOCH)
         .expect("system time")
         .as_nanos();
-    let prefix = format!("native-docker-desktop-vm-{suffix}");
+    let prefix = format!("dockpiper-vm-{suffix}");
     let image = format!("{prefix}:test");
     let used = format!("{prefix}-used");
     let unused = format!("{prefix}-unused");
@@ -56,7 +56,7 @@ async fn local_engine_volume_projection_removal_race_and_project_preservation() 
     let build_context = tempfile::tempdir().expect("temporary build context");
     std::fs::write(
         build_context.path().join("Dockerfile"),
-        "FROM scratch\nLABEL io.github.native-docker-desktop.fixture=volume-management\n",
+        "FROM scratch\nLABEL io.github.dockpiper.fixture=volume-management\n",
     )
     .expect("fixture Dockerfile");
     docker(&[
@@ -71,7 +71,7 @@ async fn local_engine_volume_projection_removal_race_and_project_preservation() 
             "volume",
             "create",
             "--label",
-            "io.github.native-docker-desktop.fixture=volume-management",
+            "io.github.dockpiper.fixture=volume-management",
             volume,
         ]);
     }
@@ -151,9 +151,7 @@ async fn local_engine_volume_projection_removal_race_and_project_preservation() 
         .expect("inspect named volume");
     assert_eq!(details.driver.as_deref(), Some("local"));
     assert_eq!(
-        details
-            .labels
-            .get("io.github.native-docker-desktop.fixture"),
+        details.labels.get("io.github.dockpiper.fixture"),
         Some(&"volume-management".to_owned())
     );
     let conflict = connected
@@ -315,7 +313,7 @@ impl Drop for Fixture {
 
 #[tokio::test]
 async fn local_engine_volume_creation_is_unique_and_verified() {
-    use native_docker_desktop::domain::NewVolume;
+    use dockpiper::domain::NewVolume;
 
     if std::env::var_os("RUN_DOCKER_VOLUME_CREATE_INTEGRATION").is_none() {
         return;
@@ -344,7 +342,7 @@ async fn local_engine_volume_creation_is_unique_and_verified() {
         .inspect_volume(request.name().clone())
         .await
         .unwrap();
-    let key = "io.github.native-docker-desktop.creation-id";
+    let key = "io.github.dockpiper.creation-id";
     assert_eq!(details.labels.get(key), created.labels.get(key));
     assert_eq!(details.labels[key].len(), 32);
     assert_eq!(details.labels.len(), 1);

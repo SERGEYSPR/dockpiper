@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Native Docker Desktop · Codebase guide</title>
+<title>Dockpiper · Codebase guide</title>
 <meta name="description" content="An offline, source-linked walkthrough of the Rust and GTK application, Docker gateway, domain models and synchronization workers.">
 <style>*{box-sizing:border-box}
 :root{--ink:#17243a;--sub:#53657e;--accent:#1853d8;--line:#dce3ed;--bg:#fff;--soft:#f6f8fc;--tint:#e7efff;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;--sidew:272px;color-scheme:light}
@@ -230,7 +230,7 @@ tr,figure,details,.steps li,.atlas{break-inside:avoid}
 <a class="skip" href="#content">Skip to chapter</a>
 <div id="shade"></div>
 <aside>
-<a class="brand" href="#start"><svg><use href="#stack"/></svg><span>Native Docker Desktop<small>Developer handbook</small></span></a>
+<a class="brand" href="#start"><svg><use href="#stack"/></svg><span>Dockpiper<small>Developer handbook</small></span></a>
 <button class="search"><svg><use href="#lens"/></svg>Search guide &amp; code <kbd>/</kbd></button>
 <nav aria-label="Chapters"><h4>Orientation</h4><a href="#start"><i>00</i>Start here</a>
 <a href="#basics"><i>01</i>Build & concepts</a>
@@ -258,7 +258,7 @@ tr,figure,details,.steps li,.atlas{break-inside:avoid}
 <div class="tools"><button class="search" aria-label="Search"><svg><use href="#lens"/></svg></button><button id="theme" title="Toggle dark mode" aria-label="Toggle dark mode"><svg><use href="#moon"/></svg></button><button id="printAll" title="Print all chapters" aria-label="Print all chapters"><svg><use href="#print"/></svg></button></div>
 </header>
 <noscript>All chapters are shown below. Enable JavaScript for the embedded source reader, interactive map and search.</noscript>
-<article id="start" data-short="Start here"><div class="kicker">Codebase guide</div><h1 tabindex="-1">Native Docker Desktop</h1><p class="lead">This Linux client connects to an existing Docker Engine. Follow a container into a GTK row, then trace a Stop click back to the Engine.</p>
+<article id="start" data-short="Start here"><div class="kicker">Codebase guide</div><h1 tabindex="-1">Dockpiper</h1><p class="lead">This Linux client connects to an existing Docker Engine. Follow a container into a GTK row, then trace a Stop click back to the Engine.</p>
 <div class="jump"><a class="primary" href="#basics">Start learning <span>→</span></a><a href="#index">Browse 68 source files <span>↗</span></a></div><section class="atlas" aria-label="Interactive module map">
 <div class="cap"><strong>System map</strong><small>SELECT A MODULE</small></div>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true">
@@ -304,7 +304,7 @@ tr,figure,details,.steps li,.atlas{break-inside:avoid}
 <tr><td>Add a Docker operation</td><td><a href="#actions">Actions</a> → <a href="#run">Run &amp; build</a> → <a href="#resources">Resource operations</a> → <a href="#tests">Verification</a></td></tr>
 <tr><td>Find a specific file</td><td><a href="#index">Module index</a> or press <code>/</code> to search chapters, paths and source text.</td></tr>
 </tbody></table></div>
-<div class="tip"><strong>How to use this guide</strong>  Select a filename to open its numbered source. Use Escape to return. Reading progress and the theme are saved in this browser when local storage is available. The reader contains a snapshot of the working tree from 18 December 2026, including uncommitted code. Line numbers refer to that snapshot. Check the current file before editing.</div>
+<div class="tip"><strong>How to use this guide</strong>  Select a filename to open its numbered source. The embedded snapshot predates the Dockpiper rename and uses the former name, Native Docker Desktop. Use Escape to return. Reading progress and the theme are saved in this browser when local storage is available. The reader contains a snapshot of the working tree from 18 December 2026, including uncommitted code. Line numbers refer to that snapshot. Check the current file before editing.</div>
 <footer><button class="done" aria-pressed="false">Mark as read</button><a href="#basics">Build & concepts →</a></footer></article>
 <article id="basics" data-short="Build &amp; concepts"><div class="kicker">Orientation &nbsp; / &nbsp; 01</div><h1 tabindex="-1">Build the client and read the Rust</h1><p class="lead">This is one Cargo package with a small binary and a library. The Linux client connects to an existing Docker Engine through its API. It does not provision a VM or start a daemon.</p>
 <h2>Begin without a display</h2>
@@ -620,7 +620,7 @@ cargo run --locked</pre>
 </ol>
 <h2>What survives an app restart?</h2>
 <div class="table"><table><thead><tr><th>Storage location</th><th>What to expect</th></tr></thead><tbody>
-<tr><td>Local preferences</td><td><button type="button" class="src" data-path="src/docker/endpoint.rs" data-line="76" title="Open src/docker/endpoint.rs at line 76">docker/endpoint.rs<b>:76</b></button> uses absolute <code>$XDG_CONFIG_HOME</code> or <code>$HOME/.config</code>, then <code>native-docker-desktop/settings.json</code>. <button type="button" class="src" data-path="src/docker/endpoint.rs" data-line="103" title="Open src/docker/endpoint.rs at line 103">docker/endpoint.rs<b>:103</b></button> writes and syncs a temporary sibling before replacing the file. Socket, SSH profiles and selection, auto-connect, appearance and shell are saved.</td></tr>
+<tr><td>Local preferences</td><td><button type="button" class="src" data-path="src/docker/endpoint.rs" data-line="76" title="Open src/docker/endpoint.rs at line 76">docker/endpoint.rs<b>:76</b></button> uses absolute <code>$XDG_CONFIG_HOME</code> or <code>$HOME/.config</code>, then <code>dockpiper/settings.json</code>. <button type="button" class="src" data-path="src/docker/endpoint.rs" data-line="103" title="Open src/docker/endpoint.rs at line 103">docker/endpoint.rs<b>:103</b></button> writes and syncs a temporary sibling before replacing the file. Socket, SSH profiles and selection, auto-connect, appearance and shell are saved.</td></tr>
 <tr><td>Process memory</td><td>Inventory, recent events, filters, selected details, chart samples, merged logs, file previews, visible terminal screen and build history have no application database. Several clear sooner on navigation or connection change.</td></tr>
 <tr><td>Explicit local output</td><td><button type="button" class="src" data-path="src/app/log_export.rs" data-line="111" title="Open src/app/log_export.rs at line 111">app/log_export.rs<b>:111</b></button> and <button type="button" class="src" data-path="src/app/volume_files.rs" data-line="264" title="Open src/app/volume_files.rs at line 264">app/volume_files.rs<b>:264</b></button> write selected snapshots to new paths. Exported files remain after the app closes.</td></tr>
 <tr><td>Engine or registry</td><td>Containers, images, mounts, network changes, original logging data and published tags have independent lifetimes. Local UI cleanup cannot undo them.</td></tr>
@@ -647,7 +647,7 @@ cargo build --locked</pre>
 <p>The second set needs the GTK development dependencies. The display-dependent log test is ignored in an ordinary run. With Xvfb installed, run it explicitly.</p>
 <pre class="command">xvfb-run -a cargo test --locked --lib export_freezes_only_visible_retained_records -- --ignored</pre>
 <p>For a synthetic screenshot, build the desktop first. The fixture uses Python 3, Pillow, X11 tools, XTest, Xvfb and a D-Bus session. It supplies temporary settings and its own socket.</p>
-<pre class="command">xvfb-run -a -s &#x27;-screen 0 1700x1100x24&#x27; dbus-run-session -- python3 tests/workspace_capture.py /tmp/ndd-capture 1280x780 default</pre>
+<pre class="command">xvfb-run -a -s &#x27;-screen 0 1700x1100x24&#x27; dbus-run-session -- python3 tests/workspace_capture.py /tmp/dockpiper-capture 1280x780 default</pre>
 <h2>What to inspect before a real integration run</h2>
 <p>The application uses the Engine API. Some tests shell out to Docker to manage fixtures. Verify the CLI and the application target the same disposable Engine. Read the guard and cleanup in the test before opting in. Some guards check for presence, so even a value of 0 can enable them.</p>
 <div class="table"><table><thead><tr><th>Feature</th><th>Test entry points</th></tr></thead><tbody>
@@ -771,7 +771,7 @@ cargo build --locked</pre>
 <tr><td><code>tests/</code></td><td>Rust integration targets, Python GTK harnesses and build replay fixtures. See <a href="#tests">Tests &amp; verification</a>.</td></tr>
 <tr><td><code>docs/</code></td><td>Product requirements, decisions, contracts, implementation plans and evidence. See <a href="#specs">Specifications</a>.</td></tr>
 <tr><td><code>references/</code></td><td>Design material for the workspace. Check the actual implementation in app and the workspace plan.</td></tr>
-<tr><td><code>target/</code></td><td>Generated Cargo outputs. The default development binary is <code>target/debug/native-docker-desktop</code>.</td></tr>
+<tr><td><code>target/</code></td><td>Generated Cargo outputs. The default development binary is <code>target/debug/dockpiper</code>.</td></tr>
 </tbody></table></div>
 <footer><a href="#practice">← Practice & debugging</a><button class="done" aria-pressed="false">Mark as read</button><a href="#specs">Specifications →</a></footer></article>
 <article id="specs" data-short="Specifications"><div class="kicker">Reference &nbsp; / &nbsp; 17</div><h1 tabindex="-1">Specifications and decisions</h1><p class="lead">Use these documents to understand why the code looks this way. The repository distinguishes intended behavior, implementation tasks and evidence of acceptance.</p>
@@ -979,7 +979,7 @@ function route(){
   for(const a of pages)a.hidden=a!==p;
   links.forEach(l=>{if(l.hash==='#'+p.id)l.setAttribute('aria-current','page');else l.removeAttribute('aria-current')});
   $('#crumb').textContent=p.dataset.short;
-  document.title=p.dataset.short+' · Native Docker Desktop';
+  document.title=p.dataset.short+' · Dockpiper';
   menu(false);
   p.querySelector('h1').focus({preventScroll:true});
   window.scrollTo(0,0);

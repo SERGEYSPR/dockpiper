@@ -100,6 +100,6 @@ if __name__ == "__main__":
          patch.object(fixture.Handler, "do_PUT", create=True) as put, \
          patch.object(fixture.Handler, "do_POST", create=True) as post, \
          patch.object(fixture.Handler, "do_DELETE", create=True) as delete:
-        fixture.run(parser.parse_args().output, actions(), "target/debug/native-docker-desktop", True, atspi=True)
+        fixture.run(parser.parse_args().output, actions(), "target/debug/dockpiper", True, atspi=True)
         for method in (put, post, delete):
             method.assert_not_called()

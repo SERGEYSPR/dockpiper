@@ -25,7 +25,7 @@ def tree():
         context.iteration(False)
     desktop = Atspi.get_desktop(0)
     app = next(
-        item for item in walk(desktop) if item.get_name() == "native-docker-desktop"
+        item for item in walk(desktop) if item.get_name() == "dockpiper"
     )
     return list(walk(app))
 
@@ -255,7 +255,7 @@ if __name__ == "__main__":
     fixture.run(
         args.output,
         matrix(args.output, args.size),
-        "target/debug/native-docker-desktop",
+        "target/debug/dockpiper",
         True,
         atspi=True,
         networks=[network],

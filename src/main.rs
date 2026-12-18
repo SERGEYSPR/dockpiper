@@ -2,7 +2,7 @@
 
 #[cfg(feature = "ui")]
 fn main() {
-    native_docker_desktop::app::run();
+    dockpiper::app::run();
 }
 
 #[cfg(not(feature = "ui"))]

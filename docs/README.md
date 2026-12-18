@@ -1,4 +1,4 @@
-# Native Docker Client Specifications
+# Dockpiper Specifications
 
 This directory is the source of truth for the native Linux Docker client.
 Development follows a specification-driven workflow: product intent is refined

@@ -109,7 +109,7 @@ if __name__ == "__main__":
         fixture.run(
             parser.parse_args().output,
             actions(),
-            "target/debug/native-docker-desktop",
+            "target/debug/dockpiper",
             True,
             atspi=True,
         )

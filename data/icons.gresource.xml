@@ -1,5 +1,5 @@
 <gresources>
-  <gresource prefix="/native-docker-desktop/icons/scalable/actions">
+  <gresource prefix="/dockpiper/icons/scalable/actions">
     <file alias="wr-brand-symbolic.svg">icons/wr-brand-symbolic.svg</file>
     <file alias="wr-build-symbolic.svg">icons/wr-build-symbolic.svg</file>
     <file alias="wr-collapse-symbolic.svg">icons/wr-collapse-symbolic.svg</file>

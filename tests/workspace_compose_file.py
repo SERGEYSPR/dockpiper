@@ -83,7 +83,7 @@ if __name__ == "__main__":
         try:
             with patch.object(fixture.Handler, "do_POST", create=True) as post, \
                  patch.object(fixture.Handler, "do_DELETE", create=True) as delete:
-                fixture.run(output, actions(path), "target/debug/native-docker-desktop", True, atspi=True)
+                fixture.run(output, actions(path), "target/debug/dockpiper", True, atspi=True)
                 post.assert_not_called()
                 delete.assert_not_called()
             assert not select.select([watch], [], [], 0)[0], "Opened a path from project labels"

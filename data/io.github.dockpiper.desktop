@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Dockpiper
+GenericName=Docker Engine Client
+Comment=Manage containers on a local or SSH-connected Docker Engine
+Exec=dockpiper
+Icon=io.github.dockpiper
+Terminal=false
+Categories=System;
+Keywords=Docker;Containers;Compose;
+StartupNotify=true
+

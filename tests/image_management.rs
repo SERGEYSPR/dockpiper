@@ -1,4 +1,4 @@
-use native_docker_desktop::{
+use dockpiper::{
     docker::{
         BollardGatewayFactory, DockerGatewayFactory, EndpointEnvironment, EndpointSettings,
         SystemSocketProbe, resolve_endpoint,
@@ -21,9 +21,9 @@ async fn local_engine_image_inspection_and_safe_removal() {
         .duration_since(SystemTime::UNIX_EPOCH)
         .expect("system time")
         .as_nanos();
-    let tag = format!("native-docker-desktop-im-{suffix}:test");
-    let container_name = format!("native-docker-desktop-im-{suffix}");
-    let alias = format!("native-docker-desktop-im-{suffix}:second");
+    let tag = format!("dockpiper-im-{suffix}:test");
+    let container_name = format!("dockpiper-im-{suffix}");
+    let alias = format!("dockpiper-im-{suffix}:second");
     let fixture = Fixture {
         tag: tag.clone(),
         alias: alias.clone(),
@@ -32,7 +32,7 @@ async fn local_engine_image_inspection_and_safe_removal() {
     let directory = tempfile::tempdir().expect("temporary build context");
     std::fs::write(
         directory.path().join("Dockerfile"),
-        format!("FROM scratch\nLABEL io.github.native-docker-desktop.fixture=image-management-{suffix}\nEXPOSE 8080/tcp\n"),
+        format!("FROM scratch\nLABEL io.github.dockpiper.fixture=image-management-{suffix}\nEXPOSE 8080/tcp\n"),
     )
     .expect("fixture Dockerfile");
     docker(&[

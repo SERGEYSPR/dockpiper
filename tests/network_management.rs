@@ -1,4 +1,4 @@
-use native_docker_desktop::{
+use dockpiper::{
     docker::{BollardGatewayFactory, EndpointEnvironment, EndpointSettings, SystemSocketProbe},
     domain::{GatewayErrorKind, NewNetwork, ResourceCategoryKind},
     sync::{InventoryStore, Synchronizer},
@@ -115,7 +115,7 @@ impl Drop for LinkFixture {
 /// Disposable Engine only, with wr-fixture:local and unused 10.52.0.0/30.
 #[tokio::test]
 async fn isolated_network_links() {
-    use native_docker_desktop::domain::{NetworkId, NetworkLink};
+    use dockpiper::domain::{NetworkId, NetworkLink};
     if std::env::var("RUN_DOCKER_NETWORK_LINK_INTEGRATION").as_deref() != Ok("1") {
         return;
     }

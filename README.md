@@ -1,7 +1,8 @@
-# Native Docker Desktop
+# Dockpiper
 
-A Linux desktop client for an existing local or SSH-connected Docker Engine. It does not create
-or manage a VM, change Docker permissions, or invoke the Docker CLI.
+Dockpiper is a Linux desktop client for an existing local or SSH-connected
+Docker Engine. It does not create or manage a VM, change Docker permissions,
+or invoke the Docker CLI.
 
 ## Workspace
 
@@ -106,6 +107,11 @@ auto-connect or choose an appearance. The saved socket takes precedence
 over `DOCKER_HOST`, then discovery tries `$XDG_RUNTIME_DIR/docker.sock`
 and `/var/run/docker.sock`. An unsupported override produces an error.
 
+Dockpiper saves settings in `$XDG_CONFIG_HOME/dockpiper/settings.json` or
+`~/.config/dockpiper/settings.json`. Until you save settings in Dockpiper,
+it reads the previous `native-docker-desktop/settings.json` in the same
+configuration root. The old file stays untouched.
+
 ## SSH connections
 
 In **Settings → Connections → Connection profile**, choose **New SSH profile…**
@@ -148,6 +154,18 @@ later, including `glib-compile-resources`. Then run the application.
 
 ```bash
 cargo run
+```
+
+The release build produces `target/release/dockpiper`. To install the app
+and its launcher for your user, ensure `~/.local/bin` is on your desktop
+session's `PATH` and run the following commands.
+
+```bash
+cargo build --release --locked
+share="${XDG_DATA_HOME:-$HOME/.local/share}"
+install -Dm755 target/release/dockpiper "$HOME/.local/bin/dockpiper"
+install -Dm644 data/io.github.dockpiper.desktop "$share/applications/io.github.dockpiper.desktop"
+install -Dm644 data/io.github.dockpiper.svg "$share/icons/hicolor/scalable/apps/io.github.dockpiper.svg"
 ```
 
 For example, Debian/Ubuntu systems generally provide `libgtk-4-dev` and

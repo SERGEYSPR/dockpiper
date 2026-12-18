@@ -45,6 +45,8 @@ impl Default for Preferences {
     }
 }
 
+const SETTINGS_PATH: &str = "dockpiper/settings.json";
+
 impl Preferences {
     pub fn selected_profile(&self) -> Option<&SshProfile> {
         self.selected_ssh.and_then(|id| self.profiles.get(id))
@@ -81,7 +83,7 @@ impl Preferences {
         };
         absolute("XDG_CONFIG_HOME")
             .or_else(|| absolute("HOME").map(|p| p.join(".config")))
-            .map(|p| p.join("native-docker-desktop/settings.json"))
+            .map(|p| p.join(SETTINGS_PATH))
     }
 
     /// # Errors
@@ -89,6 +91,12 @@ impl Preferences {
     pub fn load(path: &Path) -> std::io::Result<Self> {
         let data = match std::fs::read(path) {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                // Keep the selected Engine and auto-connect policy until the first Dockpiper save.
+                if path.ends_with(SETTINGS_PATH)
+                    && let Some(root) = path.ancestors().nth(2)
+                {
+                    return Self::load(&root.join("native-docker-desktop/settings.json"));
+                }
                 return Ok(Self::default());
             }
             result => result?,
@@ -118,6 +126,27 @@ impl Preferences {
 mod preference_tests {
     use super::{Appearance, Preferences};
     use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn dockpiper_reads_old_settings_until_first_save() {
+        let root = tempfile::tempdir().unwrap();
+        let old = root.path().join("native-docker-desktop/settings.json");
+        let new = root.path().join("dockpiper/settings.json");
+        let prefs = Preferences {
+            socket: Some("/custom.sock".into()),
+            auto_connect: false,
+            ..Preferences::default()
+        };
+        assert_eq!(Preferences::load(&new).unwrap(), Preferences::default());
+        prefs.save(&old).unwrap();
+        assert_eq!(Preferences::load(&new).unwrap(), prefs);
+        assert!(!new.exists());
+        Preferences::default().save(&new).unwrap();
+        assert_eq!(Preferences::load(&new).unwrap(), Preferences::default());
+        assert_eq!(Preferences::load(&old).unwrap(), prefs);
+        std::fs::write(&new, "broken").unwrap();
+        assert!(Preferences::load(&new).is_err());
+    }
 
     #[test]
     fn unknown_or_absent_appearance_preserves_connection() {

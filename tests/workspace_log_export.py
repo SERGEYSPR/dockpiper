@@ -78,7 +78,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     os.environ["GDK_DEBUG"] = "no-portals"
     output = parser.parse_args().output.resolve()
-    binary = Path("target/debug/native-docker-desktop").resolve()
+    binary = Path("target/debug/dockpiper").resolve()
     with tempfile.TemporaryDirectory() as work, chdir(work), patch.object(fixture.Handler, "do_GET", logs):
         fixture.run(
             output,

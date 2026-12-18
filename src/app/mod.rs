@@ -67,7 +67,7 @@ fn install_logging() {
 
 pub fn run() {
     install_logging();
-    let app = RelmApp::new("io.github.native_docker_desktop");
+    let app = RelmApp::new("io.github.dockpiper");
     relm4::main_application().connect_startup(|_| style::install());
     app.run::<App>(());
 }
@@ -415,7 +415,7 @@ impl SimpleComponent for App {
 
     fn init_root() -> Self::Root {
         adw::ApplicationWindow::builder()
-            .title("Native Docker Desktop")
+            .title("Dockpiper")
             .default_width(1280)
             .default_height(780)
             .build()

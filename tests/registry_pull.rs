@@ -1,4 +1,4 @@
-use native_docker_desktop::{
+use dockpiper::{
     docker::{
         BollardGatewayFactory, EndpointEnvironment, EndpointSettings, SystemSocketProbe,
         registry::{RegistryReference, browse},
@@ -124,10 +124,7 @@ async fn isolated_engine_registry_pull() {
     sync.cancel();
 }
 
-async fn check_cancellation(
-    sync: &native_docker_desktop::sync::SyncHandle,
-    store: &InventoryStore,
-) {
+async fn check_cancellation(sync: &dockpiper::sync::SyncHandle, store: &InventoryStore) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let stalled = RegistryReference::new(
         NonZeroU16::new(listener.local_addr().unwrap().port()).unwrap(),

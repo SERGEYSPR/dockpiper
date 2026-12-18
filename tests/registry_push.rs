@@ -1,4 +1,4 @@
-use native_docker_desktop::{
+use dockpiper::{
     docker::{
         BollardGatewayFactory, EndpointEnvironment, EndpointSettings, SystemSocketProbe,
         registry::{RegistryReference, browse},

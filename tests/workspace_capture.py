@@ -278,7 +278,7 @@ def capture(app, output, actions, server):
             raise RuntimeError("GTK app exited during startup")
         tree = subprocess.check_output(["xwininfo", "-root", "-tree"], text=True)
         match = re.search(
-            r'(0x[0-9a-f]+) "Native Docker Desktop".*? (\d+)x(\d+)\+', tree
+            r'(0x[0-9a-f]+) "Dockpiper".*? (\d+)x(\d+)\+', tree
         )
         if match and required <= server.requests:
             break
@@ -308,7 +308,7 @@ def capture(app, output, actions, server):
         elif action == "focus-dialog":
             # Bare Xvfb has no window manager to transfer keyboard focus.
             tree = subprocess.check_output(["xwininfo", "-root", "-tree"], text=True)
-            dialog = re.search(r'(0x[0-9a-f]+).*?native-docker-desktop.*? (\d{3,})x(\d{3,})\+', tree)
+            dialog = re.search(r'(0x[0-9a-f]+).*?dockpiper.*? (\d{3,})x(\d{3,})\+', tree)
             if not dialog or int(dialog[1], 16) == win:
                 raise RuntimeError(f"No dialog: {tree}")
             x.XSetInputFocus(d, int(dialog[1], 16), 2, 0)
@@ -349,7 +349,7 @@ def main():
     parser.add_argument(
         "--long", action="store_true", help="Use a long Unix socket name"
     )
-    parser.add_argument("--bin", default="target/debug/native-docker-desktop")
+    parser.add_argument("--bin", default="target/debug/dockpiper")
     parser.add_argument("output", type=Path)
     parser.add_argument(
         "actions",

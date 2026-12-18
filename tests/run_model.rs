@@ -1,4 +1,4 @@
-use native_docker_desktop::domain::{
+use dockpiper::domain::{
     ConnectionGeneration, ContainerId, ContainerState, ContainerSummary, ImageId, ImageSummary,
     InventorySnapshot, NetworkId, ResourceCategory, ResourceFreshness, run::*,
 };

@@ -1,11 +1,11 @@
-# Product Specification: Native Docker Client
+# Product Specification: Dockpiper
 
 Status: Draft  
 Version: 1.1
 
 ## Product intent
 
-Provide a lightweight Linux desktop application for viewing and managing an
+Dockpiper is a lightweight Linux desktop application for viewing and managing an
 already-installed native Docker Engine without the virtual machine, bundled
 daemon, and broad feature set of Docker Desktop.
 

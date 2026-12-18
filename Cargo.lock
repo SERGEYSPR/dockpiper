@@ -221,6 +221,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "dockpiper"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "bollard",
+ "chrono",
+ "futures-util",
+ "getrandom",
+ "globset",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "relm4",
+ "rustix",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tar",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "tracing-subscriber",
+ "vt100",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1027,34 +1055,6 @@ dependencies = [
  "libc",
  "wasi",
  "windows-sys",
-]
-
-[[package]]
-name = "native-docker-desktop"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "bollard",
- "chrono",
- "futures-util",
- "getrandom",
- "globset",
- "http-body-util",
- "hyper",
- "hyper-util",
- "relm4",
- "rustix",
- "serde",
- "serde_json",
- "sha2",
- "tar",
- "tempfile",
- "thiserror",
- "tokio",
- "tokio-util",
- "tracing",
- "tracing-subscriber",
- "vt100",
 ]
 
 [[package]]

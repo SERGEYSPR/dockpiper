@@ -53,7 +53,7 @@ impl Tunnel {
             })?;
         let directory = tempfile::Builder::new()
             .permissions(std::fs::Permissions::from_mode(0o700))
-            .prefix("native-docker-")
+            .prefix("dockpiper-")
             .tempdir_in("/tmp")
             .map_err(|_| failed())?;
         let local = directory.path().join("engine.sock");

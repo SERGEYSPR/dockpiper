@@ -14,7 +14,7 @@ pub(super) fn install() {
     if let Err(error) = gtk::gio::resources_register_include!("icons.gresource") {
         tracing::warn!(%error, "Using system icons");
     }
-    gtk::IconTheme::for_display(&display).add_resource_path("/native-docker-desktop/icons");
+    gtk::IconTheme::for_display(&display).add_resource_path("/dockpiper/icons");
 
     let manager = adw::StyleManager::default();
     let provider = gtk::CssProvider::new();

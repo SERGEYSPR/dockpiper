@@ -527,7 +527,7 @@ impl DockerGateway for BollardGateway {
             )
         })?;
         let labels = std::collections::HashMap::from([(
-            "io.github.native-docker-desktop.creation-id".to_owned(),
+            "io.github.dockpiper.creation-id".to_owned(),
             format!("{:032x}", u128::from_be_bytes(bytes)),
         )]);
         let config = bollard::models::VolumeCreateRequest {

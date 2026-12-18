@@ -321,7 +321,7 @@ def main():
             with Relay(path, str(root / "engine.sock")) as relay:
                 threading.Thread(target=relay.serve_forever, daemon=True).start()
                 with subprocess.Popen(
-                    ["target/debug/native-docker-desktop"], env=env
+                    ["target/debug/dockpiper"], env=env
                 ) as app:
                     try:
                         actions = exercise(relay, app, run, ids, create, args.size)

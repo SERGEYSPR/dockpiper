@@ -1,4 +1,4 @@
-# Native Docker Desktop icons
+# Dockpiper icons
 
 These SVGs are original drawings for this application, licensed under the same
 terms as the source code (SPDX-License-Identifier: MIT OR Apache-2.0).

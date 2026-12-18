@@ -736,7 +736,7 @@ pub(super) fn build(
     mark.add_css_class("app-mark");
     mark.set_pixel_size(34);
     brand.append(&mark);
-    let title = gtk::Label::new(Some("Native Docker Desktop"));
+    let title = gtk::Label::new(Some("Dockpiper"));
     title.set_wrap(true);
     title.set_xalign(0.0);
     brand.append(&title);

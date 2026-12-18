@@ -166,7 +166,7 @@ the exact tag in refreshed inventory before reporting success.
 
 WR-T049 accepts exact names matching `[A-Za-z0-9][A-Za-z0-9_.-]{1,254}`.
 Use the local driver without options. The sole label is
-`io.github.native-docker-desktop.creation-id`, a random 128-bit value
+`io.github.dockpiper.creation-id`, a random 128-bit value
 generated separately for each request. Require a current volume inventory,
 a matching session and an explicit missing-volume response to inspection.
 Docker may return an existing volume after a concurrent create. Verify the

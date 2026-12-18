@@ -1,5 +1,5 @@
 //! Run only against an isolated Engine with the WR-T050 fixture.
-use native_docker_desktop::docker::{
+use dockpiper::docker::{
     BollardGatewayFactory, DockerGatewayFactory, EndpointEnvironment, EndpointSettings,
     SystemSocketProbe, resolve_endpoint,
     volume_files::{Kind, Operation, Request, Response},
@@ -33,7 +33,7 @@ async fn large_volume_browse_preview_and_download() {
     assert_eq!(
         volume
             .labels
-            .get("io.github.native-docker-desktop.fixture")
+            .get("io.github.dockpiper.fixture")
             .map(String::as_str),
         Some("volume-files")
     );

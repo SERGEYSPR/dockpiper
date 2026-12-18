@@ -61,7 +61,7 @@ pub struct Request {
 
 pub type Requests = mpsc::Receiver<Request>;
 
-const LABEL: &str = "io.github.native-docker-desktop.volume-reader";
+const LABEL: &str = "io.github.dockpiper.volume-reader";
 
 fn failed() -> GatewayError {
     GatewayError::new(
