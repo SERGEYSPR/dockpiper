@@ -1,0 +1,12 @@
+Source: dockpiper
+Section: utils
+Priority: optional
+Maintainer: Dockpiper local build <local@dockpiper.invalid>
+
+Package: dockpiper
+Architecture: any
+Depends: ${shlibs:Depends}
+Recommends: openssh-client, util-linux
+Description: Native Linux client for Docker Engine
+ Manage containers, images, networks, volumes and Compose projects
+ on an existing local Docker Engine or through an SSH connection.

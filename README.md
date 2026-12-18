@@ -156,12 +156,40 @@ later, including `glib-compile-resources`. Then run the application.
 cargo run
 ```
 
-The release build produces `target/release/dockpiper`. To install the app
-and its launcher for your user, ensure `~/.local/bin` is on your desktop
-session's `PATH` and run the following commands.
+### Build a Debian or Ubuntu package
+
+Use the pinned Rust toolchain and a Debian or Ubuntu system with the library
+versions listed above. Build on the target distribution and CPU architecture.
+The package uses the build system's library names and minimum versions.
 
 ```bash
-cargo build --release --locked
+sudo apt install build-essential pkg-config libgtk-4-dev libadwaita-1-dev \
+    libglib2.0-dev-bin desktop-file-utils dpkg-dev python3
+./scripts/package-deb.py
+```
+
+The script runs the locked release build, validates the launcher and writes
+`dist/dockpiper_<version>_<architecture>.deb`. It prints the archive path
+on the last line. Run the build as your regular user. To install, use the
+printed path, for example on amd64.
+
+```bash
+sudo apt install ./dist/dockpiper_0.1.0_amd64.deb
+```
+
+Launch **Dockpiper** from the applications menu or run `/usr/bin/dockpiper`.
+The package recommends `openssh-client` and `util-linux` for SSH connections.
+It leaves Docker installation, socket permissions and user settings alone.
+Remove it with `sudo apt remove dockpiper`.
+
+### Build and install for one user
+
+To build the release binary alone, run `./scripts/build.sh`. Its default
+output is `target/release/dockpiper`. For a per-user installation, ensure
+`~/.local/bin` is on your desktop session's `PATH` and run the following commands.
+
+```bash
+./scripts/build.sh
 share="${XDG_DATA_HOME:-$HOME/.local/share}"
 install -Dm755 target/release/dockpiper "$HOME/.local/bin/dockpiper"
 install -Dm644 data/io.github.dockpiper.desktop "$share/applications/io.github.dockpiper.desktop"
