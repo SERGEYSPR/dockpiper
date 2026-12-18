@@ -10,7 +10,9 @@ resource scope of `docker compose down`: containers stop and disappear, and
 Compose-created networks are removed. Named volumes and images remain by
 default.
 
-The product does not have or execute the original Compose file.
+Project deletion never reads or executes a Compose file. The separate
+read-only viewer in [ADR-005](ADR-005-workspace-release.md) cannot affect
+deletion targets.
 
 ## Decision
 

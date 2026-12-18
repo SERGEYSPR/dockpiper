@@ -16,10 +16,11 @@ projection, an images component, and confirmed non-forced single-image removal.
 
 ```text
 src/domain/images.rs
-src/docker/image_actions.rs
-src/features/images/component.rs
-src/features/images/details.rs
-src/features/images/remove_dialog.rs
+src/docker/gateway.rs
+src/docker/bollard.rs
+src/sync.rs
+src/app/image_view.rs
+src/app/mod.rs
 ```
 
 ## Flow
@@ -36,4 +37,3 @@ refreshes images and containers.
 - Confirmation and action eligibility component tests.
 - Mock response tests for untag/delete/conflict/not-found.
 - Real Engine removal fixture using unique test images.
-

@@ -5,7 +5,7 @@ requirements: [VM-FR-004, VM-FR-005, VM-FR-006, VM-FR-007]
 acceptance: [VM-AC-003, VM-AC-004]
 depends_on: [VM-T002]
 parallel: false
-status: planned
+status: done
 ---
 
 # Implement confirmed non-forced unused-volume removal
@@ -30,4 +30,3 @@ prune operation exists.
 ## Done when
 
 VM-AC-003 and VM-AC-004 pass.
-

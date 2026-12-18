@@ -5,7 +5,7 @@ requirements: [VM-FR-002, VM-FR-003, VM-FR-004]
 acceptance: [VM-AC-001, VM-AC-002]
 depends_on: [VM-T001]
 parallel: false
-status: planned
+status: done
 ---
 
 # Project container attachments onto named volumes
@@ -29,4 +29,3 @@ stale categories.
 ## Done when
 
 VM-AC-001 and VM-AC-002 pass.
-

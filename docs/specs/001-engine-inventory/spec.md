@@ -126,9 +126,13 @@ shows permission guidance and never invokes privilege escalation.
 - Event stream reconnects but the daemon generation has changed.
 - One inventory category is empty.
 
-## Exclusions
+## Exclusions from this slice
 
 - All resource mutations.
 - Remote Docker endpoints.
 - Docker context modification.
 - Compose grouping and lifecycle presentation.
+
+## Release integration
+
+WX-FR-053 handles explicit SSH profiles separately. Local discovery still rejects remote URLs. See the [extension requirements](../008-workspace-redesign/extensions.md).

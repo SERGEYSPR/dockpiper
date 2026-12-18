@@ -26,3 +26,11 @@ Automatic diagnostics exclude:
 - log records;
 - registry authentication material.
 
+## Workspace observation
+
+CI-FR-008 limits streaming statistics to one selected running container.
+WX-FR-036 uses separate cancellable one-shot reads with the same counter math. Divide checked
+counter deltas by positive elapsed seconds. Missing fields, invalid intervals
+and resets produce gaps. Accept multi-core CPU above 100%. Cancel obsolete
+streams on selection or connection change. The [workspace contract](../../008-workspace-redesign/contracts/workspace.md)
+defines a separate project log owner which opens no statistics streams.

@@ -40,3 +40,7 @@ and block read/write.
 
 Missing or invalid deltas produce `None`, not zero.
 
+Keep a previous sample and a per-selection history of at most 600 derived
+points over five minutes. Each point has optional CPU percentage, memory
+usage and limit, and network and block byte rates. Clear history when
+selection changes. Reset counter baselines across restarts or invalid data.

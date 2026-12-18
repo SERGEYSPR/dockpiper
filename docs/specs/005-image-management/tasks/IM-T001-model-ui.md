@@ -5,7 +5,7 @@ requirements: [IM-FR-001, IM-FR-002, IM-FR-004]
 acceptance: [IM-AC-001, IM-AC-002]
 depends_on: [EI-T007]
 parallel: false
-status: planned
+status: done
 ---
 
 # Implement image identity, list, and details
@@ -29,4 +29,3 @@ inspect failure.
 ## Done when
 
 IM-AC-001 and IM-AC-002 pass.
-

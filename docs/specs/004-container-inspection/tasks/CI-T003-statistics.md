@@ -5,7 +5,7 @@ requirements: [CI-FR-008, CI-FR-009, CI-FR-010, CI-NFR-002]
 acceptance: [CI-AC-005, CI-AC-006]
 depends_on: [CI-T001]
 parallel: true
-status: planned
+status: implemented
 ---
 
 # Implement selected-container runtime statistics
@@ -31,3 +31,6 @@ selection and stop events.
 
 CI-AC-005 and stats portion of CI-AC-006 pass.
 
+Implementation note: only a selected running container opens a stats stream;
+counter-derived values remain unavailable when source fields or deltas are absent
+and delivery is throttled to two UI updates per second.

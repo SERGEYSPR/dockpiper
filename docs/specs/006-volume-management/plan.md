@@ -17,10 +17,14 @@ unused volumes.
 
 ```text
 src/domain/volumes.rs
-src/docker/volume_actions.rs
-src/features/volumes/component.rs
-src/features/volumes/details.rs
-src/features/volumes/remove_dialog.rs
+src/domain/resources.rs
+src/docker/gateway.rs
+src/docker/bollard.rs
+src/sync.rs
+src/app/volume_view.rs
+src/app/shell.rs
+src/app/mod.rs
+tests/volume_management.rs
 ```
 
 ## Flow
@@ -37,4 +41,3 @@ or conflict, refresh volumes and containers.
 - Confirmation and eligibility component tests.
 - Conflict race and not-found adapter tests.
 - Real Engine fixture with used and unused named volumes.
-

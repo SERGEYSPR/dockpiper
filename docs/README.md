@@ -43,8 +43,9 @@ the owning specification and flows downward through its derived artifacts.
 | 003 | Compose project deletion | [spec](specs/003-compose-project-deletion/spec.md) | Planned |
 | 004 | Container inspection | [spec](specs/004-container-inspection/spec.md) | Planned |
 | 005 | Image management | [spec](specs/005-image-management/spec.md) | Planned |
-| 006 | Volume management | [spec](specs/006-volume-management/spec.md) | Planned |
+| 006 | Volume management | [spec](specs/006-volume-management/spec.md) | In progress |
 | 007 | Hardening and release | [spec](specs/007-hardening-release/spec.md) | Planned |
+| 008 | GTK 4 workspace redesign | [spec](specs/008-workspace-redesign/spec.md) · [35 tasks](specs/008-workspace-redesign/tasks/README.md) · [20 extension tasks](specs/008-workspace-redesign/tasks/extensions.md) | [Verified](specs/008-workspace-redesign/evidence.md#pa-007) |
 
 Every feature directory contains:
 
@@ -63,6 +64,7 @@ tasks/             Small implementation tasks with traceability metadata
 - [ADR-001: Rust, GTK 4, libadwaita, and Relm4](decisions/ADR-001-rust-gtk-relm4.md)
 - [ADR-002: Direct Docker Engine API boundary](decisions/ADR-002-engine-api-boundary.md)
 - [ADR-003: Compose grouping from canonical labels](decisions/ADR-003-compose-label-grouping.md)
+- [ADR-005: Workspace release amendment](decisions/ADR-005-workspace-release.md)
 - [ADR-004: Down-equivalent project deletion](decisions/ADR-004-project-deletion-semantics.md)
 
 ## Starting work

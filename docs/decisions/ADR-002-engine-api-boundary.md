@@ -23,7 +23,7 @@ The runtime application does not invoke `docker` or `docker compose`.
 - Logs, stats, and events remain structured asynchronous streams.
 - Compose semantics available only through CLI/configuration are out of scope.
 - Test fixtures may use Docker or Compose externally, but product code may not.
-- Local Unix sockets are the only first-release endpoint family.
+- Unix sockets are the local default. [ADR-005](ADR-005-workspace-release.md) also permits an explicitly selected SSH tunnel to a remote Unix socket.
 
 ## Alternatives considered
 

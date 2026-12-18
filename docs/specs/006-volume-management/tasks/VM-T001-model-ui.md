@@ -5,7 +5,7 @@ requirements: [VM-FR-001]
 acceptance: []
 depends_on: [EI-T007]
 parallel: false
-status: planned
+status: done
 ---
 
 # Implement named-volume list and details
@@ -28,4 +28,3 @@ Model and component fixtures for standard and incomplete metadata.
 ## Done when
 
 Named volumes are visible without interpreting bind mounts as Engine volumes.
-

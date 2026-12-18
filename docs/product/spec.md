@@ -1,7 +1,7 @@
 # Product Specification: Native Docker Client
 
 Status: Draft  
-Version: 1.0
+Version: 1.1
 
 ## Product intent
 
@@ -51,6 +51,10 @@ A Linux developer or operator who:
 - `PR-011`: The product shall explain connection, permission, conflict, and
   partial-operation failures without claiming false success.
 
+- `PR-012` The GTK workspace shall cover WR-FR-001 through WR-FR-016
+  and WX-FR-036 through WX-FR-055 in the same release. Explicitly selected
+  SSH profiles are distinct from local endpoint discovery.
+
 ## Product constraints
 
 - `PC-001`: Linux desktop is the only first-release target.
@@ -64,15 +68,12 @@ A Linux developer or operator who:
 
 ## First-release exclusions
 
-- Creating or configuring containers.
-- Compose file import, editing, validation, `up`, `build`, or `run`.
-- Image pull, build, push, tag, or prune.
-- Volume create, browse, backup, restore, or prune.
-- General network management.
-- Interactive exec, terminal, or container file browser.
+- Modifying existing container configuration or executing Compose files.
+- Global prune, forced or bulk removal, arbitrary host filesystem browsing,
+  editing container files, automatic registry publication and volume restore.
 - Swarm, Kubernetes, Podman, and containerd management.
 - VM and Docker Engine installation.
-- Remote SSH/TLS Engine endpoints.
+- Direct TCP/TLS Engine URLs or implicit remote endpoint selection.
 
 ## Product-level acceptance
 
@@ -88,6 +89,9 @@ A Linux developer or operator who:
   GUI does not attempt privilege escalation.
 - `PA-006`: Debian and RPM packages install a working desktop entry, icon, and
   executable without installing Docker or a VM.
+
+- `PA-007` Core acceptance at WR-T035 and extension acceptance through
+  WR-T055 pass with separate evidence for synthetic and live operations.
 
 ## Feature ownership
 

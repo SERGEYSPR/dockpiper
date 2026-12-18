@@ -5,7 +5,7 @@ requirements: [CI-FR-005, CI-FR-006, CI-FR-007, CI-FR-010, CI-NFR-001]
 acceptance: [CI-AC-002, CI-AC-003, CI-AC-004]
 depends_on: [CI-T001]
 parallel: true
-status: planned
+status: implemented
 ---
 
 # Implement bounded historical and follow logs
@@ -31,3 +31,6 @@ long-stream memory test.
 
 CI-AC-002 through CI-AC-004 pass.
 
+Implementation note: logs use the Engine API with stdout/stderr channels,
+historical requests, optional follow for running containers, and a bounded
+record/byte buffer with visible eviction count.

@@ -1,6 +1,6 @@
 # Feature Specification 005: Image Management
 
-Status: Draft  
+Status: Implemented; graphical acceptance evidence in progress
 Roadmap: [R5](../../product/roadmap.md)  
 Product requirements: PR-008, PR-011
 
@@ -45,9 +45,12 @@ without registry, build, tagging, or prune capabilities.
 - `IM-AC-005`: A daemon conflict leaves the image visible and explains the
   blocking reference.
 
-## Exclusions
+## Exclusions from this slice
 
 - Pull, build, push, tag, registry search/login, bulk deletion, and prune.
 - Force removal.
 - Creating a container from an image.
 
+## Release integration
+
+WX-FR-041–048 own registry interactions, tags, creation and builds. See the [extension requirements](../008-workspace-redesign/extensions.md).

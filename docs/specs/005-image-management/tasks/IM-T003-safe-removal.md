@@ -5,7 +5,7 @@ requirements: [IM-FR-005, IM-FR-006, IM-FR-007, IM-FR-008, IM-FR-009]
 acceptance: [IM-AC-004, IM-AC-005]
 depends_on: [IM-T002]
 parallel: false
-status: planned
+status: done
 ---
 
 # Implement confirmed non-forced image removal
@@ -30,4 +30,3 @@ force, prune, or registry method is reachable.
 ## Done when
 
 IM-AC-004 and IM-AC-005 pass.
-

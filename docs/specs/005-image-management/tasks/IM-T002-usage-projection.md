@@ -5,7 +5,7 @@ requirements: [IM-FR-003, IM-FR-004, IM-FR-007]
 acceptance: [IM-AC-003]
 depends_on: [IM-T001]
 parallel: false
-status: planned
+status: done
 ---
 
 # Project container usage onto images
@@ -29,4 +29,3 @@ stale inventory cases.
 ## Done when
 
 IM-AC-003 passes and image identity never collapses into tag identity.
-

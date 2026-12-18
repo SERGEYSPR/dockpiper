@@ -1,7 +1,8 @@
 # Project Constitution
 
-Version: 1.0.0  
-Ratified: 2026-07-29
+Version: 1.1.0
+
+Ratified 2026-07-29. Amended with explicit maintainer approval on 2026-12-15.
 
 These principles govern every specification, plan, task, implementation, test,
 and release. A feature plan must explicitly identify and justify any proposed
@@ -34,9 +35,18 @@ The first release exposes only approved capabilities:
 - view container logs and runtime statistics;
 - remove images and unused named volumes without force.
 
-No create/run, Compose up/build/run, image pull/push/build/tag, network
-create/connect/disconnect/prune, volume create/prune, exec shell, or force
-deletion may be added without a specification change.
+The same release includes [workspace extensions](specs/008-workspace-redesign/extensions.md)
+WX-FR-036 through WX-FR-055. The approved additions cover bounded visible-row
+sampling, selected batch lifecycle, restart, explicit log export, user-selected
+Compose file viewing, registry browsing, pull/tag/push, container creation and
+start, build history and execution, volume creation and read-only browse/export,
+network creation and attachment changes, verified SSH profiles, explicit interactive
+exec sessions and read-only container browsing.
+
+The [release amendment](decisions/ADR-005-workspace-release.md) records the
+rationale, scope limits and effects on existing features. A reference image alone
+never authorizes further operations. No Compose execution, bulk deletion, global
+prune, privilege escalation, forced deletion or implicit external publication.
 
 ## Article IV: Explicit Destructive Scope
 

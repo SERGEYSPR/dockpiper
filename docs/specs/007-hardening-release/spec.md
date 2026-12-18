@@ -65,10 +65,13 @@ installable Linux release without adding new resource-management capabilities.
 - `HR-AC-007`: Product-level acceptance PA-001 through PA-006 passes and every
   feature requirement has task and verification evidence.
 
-## Exclusions
+## Exclusions from this slice
 
 - Flatpak and AppImage in the first release.
 - Telemetry and remote diagnostic upload.
 - Automatic Docker installation or permission changes.
 - New product management features.
 
+## Release integration
+
+Include PA-007 at final convergence without adding management code in this slice. See the [extension requirements](../008-workspace-redesign/extensions.md).

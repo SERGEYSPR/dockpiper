@@ -15,6 +15,9 @@ status: implemented; graphical-session smoke pending
 The Containers view renders expandable project rows, child container rows, and
 a Standalone section with stable sorting and documented search fields.
 
+WM-T010 previously unified the top level. The revised WM-FR-015 is tracked
+in [WR-T007](../../008-workspace-redesign/tasks/WR-T007-grouping.md).
+
 ## Expected changes
 
 - Build Relm4 project/container row components.

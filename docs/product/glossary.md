@@ -7,8 +7,9 @@ paused, restarting, removing, exited, or dead.
 
 ## Workload
 
-A presentation-level item representing either a standalone container or a
-container within a Compose project group.
+A container or an exact Compose project. Grouped mode includes a separate
+Standalone section for unlabelled containers. The section has no project
+identity or group operations. Flat mode lists only containers.
 
 ## Standalone container
 
@@ -64,4 +65,3 @@ A Docker daemon whose control commonly grants root-equivalent host capability.
 
 A Docker daemon running within a non-root user context, typically exposing its
 socket below the user's runtime directory.
-

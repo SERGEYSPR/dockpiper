@@ -50,9 +50,24 @@ pub struct ContainerSummary {
     pub status: Option<String>,
     pub health: Option<String>,
     pub ports: Vec<PortBinding>,
-    pub mounts: Vec<String>,
-    pub networks: Vec<String>,
+    pub mounts: Vec<ContainerMountSummary>,
+    pub networks: Vec<NetworkAttachment>,
     pub labels: Labels,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct NetworkAttachment {
+    pub name: String,
+    pub id: Option<NetworkId>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ContainerMountSummary {
+    pub mount_type: Option<String>,
+    pub name: Option<String>,
+    pub source: Option<String>,
+    pub destination: Option<String>,
+    pub read_only: bool,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -83,11 +98,29 @@ pub struct NetworkSummary {
     pub name: String,
     pub driver: Option<String>,
     pub scope: Option<String>,
-    pub internal: bool,
-    pub attachable: bool,
-    pub ingress: bool,
+    pub internal: Option<bool>,
+    pub attachable: Option<bool>,
+    pub ingress: Option<bool>,
     pub labels: Labels,
-    pub attached_endpoint_ids: Vec<String>,
+    pub ranges: Vec<NetworkRange>,
+    /// Engine Containers keys may also identify non-container endpoints.
+    /// Missing membership differs from a confirmed empty network.
+    pub endpoints: Option<BTreeMap<String, NetworkEndpoint>>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct NetworkRange {
+    pub subnet: Option<String>,
+    pub gateway: Option<String>,
+    pub ip_range: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct NetworkEndpoint {
+    pub endpoint_id: Option<String>,
+    pub name: Option<String>,
+    pub ipv4: Option<String>,
+    pub ipv6: Option<String>,
 }
 
 #[cfg(test)]
@@ -101,4 +134,31 @@ mod tests {
             ContainerState::Unknown("future-state".to_owned())
         );
     }
+}
+
+/// Measured bytes for the three displayed categories. No filesystem quota is implied.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct DiskUsage {
+    pub images: Option<i64>,
+    pub volumes: Option<i64>,
+    pub exclusive_cache: Option<i64>,
+    pub volume_sizes: BTreeMap<VolumeName, i64>,
+}
+
+impl DiskUsage {
+    pub fn total(&self) -> Option<i64> {
+        self.images?
+            .checked_add(self.volumes?)?
+            .checked_add(self.exclusive_cache?)
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+pub enum UsageState {
+    #[default]
+    Unrequested,
+    Loading,
+    Unavailable,
+    Measured(std::sync::Arc<DiskUsage>),
+    Stale,
 }

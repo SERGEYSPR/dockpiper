@@ -1,0 +1,39 @@
+@define-color wr_surface @view_bg_color;
+@define-color wr_rail @window_bg_color;
+@define-color wr_header @window_bg_color;
+@define-color wr_group @window_bg_color;
+@define-color wr_border @window_fg_color;
+@define-color wr_selection alpha(@window_fg_color, 0.1);
+@define-color wr_accent @window_fg_color;
+@define-color wr_primary @window_fg_color;
+@define-color wr_on_primary @window_bg_color;
+@define-color wr_focus @window_fg_color;
+@define-color wr_text @view_fg_color;
+@define-color wr_secondary @view_fg_color;
+@define-color wr_success @view_fg_color;
+@define-color wr_warning @view_fg_color;
+@define-color wr_danger @view_fg_color;
+
+.app-shell .app-sidebar-nav.suggested-action,
+.app-shell .selected-row {
+  box-shadow: inset 4px 0 @wr_border;
+}
+@define-color wr_cube @view_fg_color;
+@define-color wr_rx @view_fg_color;
+@define-color wr_read @view_fg_color;
+
+/* The console normally uses a dark surface even in light mode. */
+.app-shell .log-console,
+.app-shell .log-console textview,
+.app-shell .log-console textview text,
+.app-shell .log-console label,
+.app-shell .log-console label.incomplete {
+  background: @view_bg_color;
+  color: @view_fg_color;
+  caret-color: @view_fg_color;
+}
+
+.app-shell .log-console textview text selection {
+  background: @view_fg_color;
+  color: @view_bg_color;
+}

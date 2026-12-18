@@ -1,0 +1,664 @@
+.app-shell {
+  background: @wr_surface;
+  color: @wr_text;
+  font-size: 1.1em;
+}
+
+.app-shell .workspace-header {
+  min-height: 48px;
+  padding: 0 8px 0 14px;
+  background: @wr_header;
+  color: @wr_text;
+  box-shadow: inset 0 -1px @wr_border;
+}
+
+.app-shell button:focus-visible,
+.app-shell entry:focus-visible,
+.app-shell searchentry:focus-within,
+.app-shell checkbutton:focus-visible {
+  outline: 2px solid @wr_focus;
+  outline-offset: -2px;
+}
+
+.app-shell button.destructive-action.flat {
+  color: @wr_danger;
+}
+
+.app-shell button.suggested-action:not(.app-sidebar-nav) {
+  background: @wr_primary;
+  color: @wr_on_primary;
+}
+
+.app-shell .app-sidebar {
+  background: @wr_rail;
+  border-right: 1px solid @wr_border;
+}
+
+.app-shell .app-mark {
+  color: @wr_accent;
+}
+
+.app-shell .app-sidebar-title {
+  padding: 16px 18px;
+  font-size: 1.26em;
+  font-weight: 800;
+}
+
+.app-shell .app-engine {
+  margin: 0 16px 16px;
+}
+
+.app-shell .app-engine > button {
+  min-height: 36px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid @wr_border;
+  background: @wr_surface;
+  color: @wr_text;
+  font-weight: 500;
+}
+
+.app-shell .app-engine > button:hover,
+.app-shell .app-engine > button:checked {
+  background: @wr_selection;
+}
+
+.app-shell .app-sidebar-nav {
+  margin: 0 12px;
+  min-height: 38px;
+  padding: 2px 14px;
+  border-radius: 8px;
+  color: @wr_text;
+  background: transparent;
+  font-weight: 400;
+}
+
+.app-shell .app-sidebar-nav image {
+  -gtk-icon-size: 20px;
+}
+
+.app-shell .app-sidebar-nav:hover,
+.app-shell .workload-row:hover {
+  background: alpha(@wr_accent, 0.07);
+}
+
+.app-shell .app-sidebar-nav.suggested-action {
+  background: @wr_selection;
+  color: @wr_accent;
+  font-weight: 700;
+}
+
+.app-shell .app-sidebar-status {
+  padding: 24px 28px;
+}
+
+.app-shell .containers-page-title {
+  font-size: 2em;
+  font-weight: 800;
+}
+
+.app-shell .result-banner {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: @wr_selection;
+}
+
+.app-shell .image-details-card {
+  padding: 18px;
+}
+
+.app-shell .image-details-card,
+.app-shell .workload-table {
+  border-radius: 10px;
+  background: @wr_surface;
+  border: 1px solid @wr_border;
+}
+
+.app-shell .workload-header {
+  min-height: 42px;
+  background: @wr_header;
+  border-bottom: 1px solid @wr_border;
+  color: @wr_secondary;
+}
+
+.app-shell .workload-row {
+  min-height: 58px;
+  border-bottom: 1px solid @wr_border;
+}
+
+.app-shell .project-row {
+  background: @wr_group;
+}
+
+.app-shell .selected-row,
+.app-shell .selected-row:hover {
+  background: @wr_selection;
+}
+
+.app-shell .workload-name-button {
+  padding: 6px 0;
+  border-radius: 6px;
+}
+
+.app-shell .workload-primary {
+  font-weight: 600;
+}
+
+.app-shell .workload-secondary {
+  font-size: 0.88em;
+  color: @wr_secondary;
+}
+
+.app-shell .workload-status-dot {
+  font-size: 0.85em;
+}
+
+.app-shell .status-running {
+  color: @wr_success;
+}
+
+.app-shell .status-stopped,
+.app-shell .status-unavailable {
+  color: @wr_secondary;
+}
+
+.app-shell .status-mixed,
+.app-shell .status-transitioning {
+  color: @wr_warning;
+}
+
+.app-shell .status-unhealthy {
+  color: @wr_danger;
+}
+
+.app-shell button.suggested-action:not(.app-sidebar-nav):focus-visible {
+  outline-color: @wr_on_primary;
+  outline-offset: -4px;
+}
+
+.app-shell .page-count {
+  min-width: 16px;
+  padding: 4px 8px;
+  background: @wr_group;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.app-shell .page-search,
+.app-shell .page-refresh {
+  background: @wr_surface;
+  color: @wr_text;
+  border: 1px solid @wr_border;
+  border-radius: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+}
+
+.app-shell .page-refresh:hover {
+  background: @wr_selection;
+}
+
+.app-shell .page-search:focus-within {
+  outline: 2px solid @wr_focus;
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+.app-shell .workload-filter > button {
+  min-height: 36px;
+  min-width: 114px;
+  font-weight: 400;
+  padding: 0 12px;
+  background: @wr_surface;
+  color: @wr_text;
+  border: 1px solid @wr_border;
+  border-radius: 8px;
+}
+
+.app-shell .workload-filter > button:hover {
+  background: @wr_selection;
+}
+
+.app-shell .images-table .workload-header,
+.app-shell .containers-table .workload-header,
+.app-shell .images-table .workload-row,
+.app-shell .containers-table .workload-row {
+  padding: 0 16px;
+  min-height: 40px;
+}
+
+.app-shell .images-table .workload-header,
+.app-shell .containers-table .workload-header {
+  min-height: 42px;
+}
+
+.app-shell .containers-table .project-row,
+.app-shell .containers-table .standalone-row {
+  min-height: 44px;
+}
+
+.app-shell .standalone-row {
+  background: @wr_group;
+  padding: 0 16px 0 40px;
+  border-bottom: 1px solid @wr_border;
+}
+
+/* Wide layouts add space while keeping body text at the sidebar size. */
+.app-shell .images-table.spacious .workload-row,
+.app-shell .containers-table.spacious .workload-row {
+  min-height: 49px;
+}
+
+.app-shell .images-table.spacious .workload-header,
+.app-shell .containers-table.spacious .workload-header,
+.app-shell .containers-table.spacious .project-row,
+.app-shell .containers-table.spacious .standalone-row {
+  min-height: 54px;
+}
+
+.app-shell .containers-table .workload-primary {
+  font-weight: 700;
+}
+
+.app-shell .container-row .workload-primary {
+  font-weight: 400;
+}
+
+.app-shell .containers-table .container-cube {
+  color: @wr_accent;
+}
+
+.app-shell .containers-table .project-row .workload-status {
+  font-weight: 700;
+}
+
+.app-shell .workload-footer {
+  color: @wr_secondary;
+  padding: 0 12px 4px;
+}
+
+.app-shell .workload-group check:checked {
+  background: @wr_primary;
+  color: @wr_on_primary;
+}
+
+.app-shell .row-actions > .row-primary,
+.app-shell .row-actions > menubutton > button {
+  min-width: 38px;
+  min-height: 31px;
+  padding: 0;
+  border-radius: 7px;
+}
+
+.app-shell .row-actions > .row-primary {
+  background: @wr_surface;
+  color: @wr_text;
+  border: 1px solid @wr_border;
+}
+
+.app-shell .row-actions image {
+  -gtk-icon-size: 20px;
+}
+
+.app-shell .row-actions > .row-primary:hover,
+.app-shell .row-actions > menubutton > button:hover,
+.app-shell .row-actions > menubutton > button:checked {
+  background: @wr_selection;
+  color: @wr_accent;
+}
+
+.app-shell .row-menu {
+  padding: 4px;
+  min-width: 156px;
+  color: @wr_text;
+}
+
+.app-shell .row-menu button {
+  font-weight: 400;
+  min-height: 34px;
+  padding: 0 10px;
+}
+
+.app-shell .row-menu button.row-removal {
+  color: @wr_danger;
+}
+
+.app-shell .row-menu button + button.row-removal {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid @wr_border;
+}
+
+.app-shell .row-menu > label {
+  margin: 4px 10px;
+}
+
+.app-shell .images-table .image-tag {
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: @wr_group;
+  color: @wr_text;
+  font-size: 0.94em;
+}
+
+.app-shell .resource-split .workload-row {
+  min-height: 48px;
+  margin: 0 8px;
+}
+
+.app-shell .resource-split .workload-row > button {
+  padding: 0 12px;
+  font-weight: 400;
+}
+
+.app-shell .resource-split .selected-row {
+  border-radius: 8px;
+  border-bottom-color: transparent;
+}
+
+.app-shell .resource-split .selected-row .resource-name {
+  font-weight: 700;
+}
+
+.app-shell .resource-split .workload-row image {
+  -gtk-icon-size: 20px;
+}
+
+.app-shell .resource-split.spacious .workload-row {
+  min-height: 60px;
+}
+
+.app-shell .resource-split .row-actions > menubutton > button {
+  border: 1px solid @wr_border;
+}
+
+.app-shell .resource-tabs button {
+  padding: 6px 20px;
+  background: transparent;
+  border-radius: 8px;
+  box-shadow: none;
+  color: @wr_text;
+}
+
+.app-shell .resource-tabs button:hover,
+.app-shell .resource-tabs button:checked {
+  background: @wr_selection;
+  color: @wr_accent;
+}
+
+.app-shell .volume-attachments > box,
+.app-shell .volume-attachments > label {
+  padding: 8px 10px;
+}
+
+.app-shell .volume-attachments > .workload-header {
+  min-height: 22px;
+}
+
+.app-shell .inspection-heading .container-cube {
+  color: @wr_cube;
+}
+
+.app-shell .inspection-state {
+  padding: 5px 11px;
+  border-radius: 9px;
+  background: alpha(currentColor, 0.10);
+}
+
+.app-shell .inspection-heading .row-actions > .row-primary {
+  padding: 0 12px;
+  min-width: 62px;
+}
+
+.app-shell .inspection-heading .row-actions > menubutton > button {
+  border: 1px solid @wr_border;
+}
+
+.app-shell .page-tabs {
+  border-bottom: 1px solid @wr_border;
+  margin-top: 6px;
+  margin-bottom: 6px;
+}
+
+.app-shell .page-tabs button {
+  background: none;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  color: @wr_text;
+  font-weight: 400;
+  padding: 5px 12px;
+  min-width: 0;
+}
+
+.app-shell .page-tabs button:hover {
+  background: @wr_header;
+}
+
+.app-shell .page-tabs button:checked {
+  color: @wr_accent;
+  font-weight: 700;
+  box-shadow: inset 0 -3px @wr_primary;
+}
+
+.app-shell .inspection-card {
+  padding: 10px 16px 6px;
+}
+
+.app-shell .inspection-card > box {
+  min-height: 38px;
+}
+
+.app-shell .inspection-card grid label,
+.app-shell .inspection-card > label {
+  padding: 8px 0;
+}
+
+.app-shell .inspection-card grid separator {
+  background: @wr_border;
+}
+
+.app-shell .inspection-key {
+  color: @wr_secondary;
+  font-weight: 600;
+}
+
+.app-shell .inspection-card button:checked,
+.app-shell .page-refresh:checked {
+  color: @wr_accent;
+  background: @wr_selection;
+}
+
+.app-shell .log-console {
+  background: #192233;
+  color: #eef4ff;
+  border-radius: 10px;
+  padding: 14px 18px;
+}
+
+.app-shell .log-console textview,
+.app-shell .log-console textview text {
+  background: #192233;
+  color: #f5f8ff;
+  caret-color: #eef4ff;
+}
+
+.app-shell .log-console textview text selection {
+  background: #275caa;
+  color: white;
+}
+
+.app-shell .log-console label {
+  color: #91e8c2;
+  font-weight: 600;
+}
+
+.app-shell .log-console label.incomplete {
+  color: #ffc595;
+}
+
+.app-shell switch.log-follow:checked {
+  background: @wr_primary;
+}
+
+.app-shell .metric-grid > flowboxchild {
+  padding: 0;
+  background: none;
+}
+
+.app-shell .metric-card {
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid @wr_border;
+  background: @wr_surface;
+}
+
+.app-shell .metric-heading {
+  font-size: 1.08em;
+  font-weight: 700;
+}
+
+.app-shell .metric-primary {
+  font-size: 1.7em;
+  font-weight: 800;
+}
+
+.app-shell .metric-range > button {
+  background: @wr_surface;
+  color: @wr_text;
+  border: 1px solid @wr_border;
+  font-weight: 400;
+  padding: 4px 10px;
+}
+
+.app-shell .metric-range > button:hover {
+  background: @wr_selection;
+}
+
+.app-shell .metric-card label:focus-visible {
+  outline: 2px solid @wr_focus;
+  outline-offset: 1px;
+}
+
+.app-shell .overview-count {
+  background: @wr_surface;
+  border: 1px solid @wr_border;
+  border-radius: 10px;
+  color: @wr_text;
+  padding: 14px;
+  font-weight: 400;
+}
+
+.app-shell .overview.spacious .overview-count {
+  padding: 18px 22px;
+}
+
+.app-shell .overview-count:hover {
+  background: @wr_selection;
+}
+
+.app-shell .overview .workload-row,
+.app-shell .overview .workload-header {
+  padding: 0 16px;
+}
+
+.app-shell .overview .workload-header {
+  font-weight: 600;
+}
+
+.app-shell .overview .workload-row:last-child {
+  border-bottom: none;
+}
+
+.app-shell .overview.spacious .overview-count > box {
+  border-spacing: 24px;
+}
+
+.app-shell .overview-event {
+  min-height: 40px;
+}
+
+.app-shell .overview-event + .overview-event {
+  border-top: 1px solid @wr_border;
+}
+
+.app-shell .usage-bar {
+  border-radius: 9px;
+}
+
+.app-shell .usage-line {
+  min-height: 32px;
+}
+
+.app-shell .usage-line + .usage-line {
+  border-top: 1px solid @wr_border;
+}
+
+.app-shell .usage-review > button {
+  background: @wr_selection;
+  color: @wr_accent;
+  font-weight: 600;
+}
+
+.app-shell .theme-choices checkbutton {
+  padding: 16px 20px;
+  border-radius: 9px;
+}
+
+.app-shell .theme-choices checkbutton:hover {
+  background: @wr_header;
+}
+
+.app-shell .theme-choices checkbutton:checked {
+  background: @wr_selection;
+}
+
+.app-shell .theme-choices radio:checked {
+  background: @wr_primary;
+  color: @wr_on_primary;
+}
+
+.app-shell .run-form {
+  font-size: 1.12em;
+  padding: 2px 3px 14px;
+}
+
+.app-shell .run-form entry,
+.app-shell .run-form dropdown > button,
+.app-shell .run-form button:not(.flat):not(.suggested-action):not(.toggle) {
+  background: @wr_surface;
+  color: @wr_text;
+  border: 1px solid @wr_border;
+  box-shadow: none;
+  border-radius: 8px;
+  min-height: 36px;
+}
+
+.app-shell .run-form .resource-tabs button {
+  padding: 5px 13px;
+}
+
+.app-shell .run-form .resource-tabs button:checked {
+  font-weight: 700;
+}
+
+.app-shell .run-preview {
+  background: #192233;
+  color: #f5f8ff;
+  font-family: monospace;
+  border-radius: 10px;
+  padding: 11px 16px;
+  min-height: 34px;
+}
+
+.app-shell .run-form entry {
+  padding: 5px 12px;
+}
+
+.app-shell .run-form dropdown > button {
+  font-weight: normal;
+}
+
+.app-shell .run-error {
+  color: @wr_danger;
+}

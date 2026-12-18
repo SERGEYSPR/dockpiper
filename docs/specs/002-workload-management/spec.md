@@ -1,6 +1,6 @@
 # Feature Specification 002: Workload Management
 
-Status: Implemented; acceptance evidence in progress
+Status: Prior presentation implemented. Workspace changes tracked in [008](../008-workspace-redesign/tasks/README.md).
 Roadmap: [R2](../../product/roadmap.md)  
 Product requirements: PR-002, PR-003, PR-004, PR-005, PR-011
 
@@ -15,8 +15,8 @@ without creating new resources.
 
 ### WM-US-001 — Understand workloads (P1)
 
-As a user, I see every container exactly once under either its Compose project
-or the Standalone section.
+As a user, I can see each container once in its project or the Standalone
+section and switch to a flat list without losing identity.
 
 ### WM-US-002 — Manage one container (P1)
 
@@ -42,9 +42,9 @@ losing my selection and expansion state on refresh.
 - `WM-FR-003`: The system shall display
   `com.docker.compose.service` for Compose containers and `Unknown service` when
   that value is unavailable.
-- `WM-FR-004`: Every container shall appear exactly once.
+- `WM-FR-004`: Each matching container shall occupy exactly one position in either mode.
 - `WM-FR-005`: Scaled replicas and one-off Compose containers shall remain
-  separate container rows in the project group.
+  separate rows, including inside the project in grouped mode.
 - `WM-FR-006`: The system shall derive project counts, health summary, and
   `Running`, `Stopped`, `Mixed`, `Transitioning`, or `Unavailable` state.
 - `WM-FR-007`: The system shall expose start only for existing startable
@@ -63,6 +63,26 @@ losing my selection and expansion state on refresh.
   when the identified items still exist.
 - `WM-FR-014`: Action controls shall be disabled while their target is already
   transitioning or has an operation in flight.
+- `WM-FR-015`: Grouped mode shall default to one expandable row per project
+  followed by a distinct Standalone section with no project operations.
+  Omit empty sections. Flat mode shall list containers without parent rows.
+  Combine status and text filters without changing membership or action scope.
+- `WM-FR-016`: Project disclosure shall toggle expansion. The project name
+  shall open Services. Display full counts and state and expose eligible
+  start, stop and confirmed project deletion even when collapsed.
+- `WM-FR-017`: Align Name, Status (including health), Image, Ports and Actions
+  in both modes. Keep the primary lifecycle action inline and secondary actions
+  in an accessible menu. Container names open inspection with accessible full
+  identity. Keep short and full IDs searchable without a dedicated column.
+- `WM-FR-018`: Destructive confirmation shall use a focused dialog rather than
+  displacing the workload list, and operation results shall remain visible
+  without reserving an empty result row.
+- `WM-FR-019`: Search shall retain a matching project or the parent of a
+  matching child and may temporarily reveal search matches without replacing
+  the user's remembered expansion preference.
+- `WM-FR-020`: Sort projects by case-insensitive name then exact label.
+  Retain service, display-name and full-ID ordering for project children.
+  Sort flat and standalone rows by case-insensitive display name then full ID.
 
 ## Non-functional requirements
 
@@ -72,14 +92,21 @@ losing my selection and expansion state on refresh.
   navigation.
 - `WM-NFR-004`: Classification and action eligibility shall be deterministic
   pure domain behavior.
+- `WM-NFR-005`: Name and action controls shall remain usable at the minimum
+  supported window width; lower-priority columns shall hide before horizontal
+  truncation makes those controls unusable.
+- `WM-NFR-006`: Inventory refresh shall reconcile stable rows rather than
+  rebuilding the complete interactive widget tree, preserving valid expansion,
+  focus, selection, and visible position.
 
 ## Acceptance scenarios
 
 ### WM-AC-001 — Compose and standalone classification
 
-Given two containers with project `shop`, one with project `metrics`, and one
-without a project label, when workloads render, then the containers appear
-exactly once under `shop`, `metrics`, and Standalone respectively.
+Given two containers under `shop`, one under `metrics` and one unlabelled,
+expanding both projects shows three project children and one Standalone
+member. Switching to flat mode shows the same four IDs once each. A real
+project named Standalone remains distinct from the final section.
 
 ### WM-AC-002 — Missing service label
 
@@ -113,6 +140,29 @@ Given an expanded selected project and an active search, when an unrelated
 Docker event refreshes inventory, then matching rows, expansion, selection, and
 scroll remain stable.
 
+### WM-AC-008 — Columnar hierarchy
+
+Given mixed workloads, grouped mode orders projects before Standalone.
+Toggle disclosure, apply a status filter, switch to flat mode and clear the
+filter. All matching rows align under Name, Status, Image, Ports and Actions.
+Returning to grouped mode preserves expansion and project child order.
+Activating a container opens its inspection.
+
+### WM-AC-009 — Project-row actions
+
+Given a collapsed mixed project with a filtered-out member, start and stop
+still target their respective eligible members of the complete project.
+Delete opens the existing exact-scope confirmation. Neither menu nor action
+triggers navigation or disclosure. The chevron toggles expansion and the
+project name opens Services with Back restoring the list.
+
+### WM-AC-010 — Responsive accessible operation
+
+Given light or dark theme and the minimum supported window width, when a user
+navigates by keyboard or assistive technology, then each row's hierarchy,
+state, name, and available actions remain identifiable and operable while
+lower-priority data remains available through inspection.
+
 ## Edge cases
 
 - Project names differ only by case.
@@ -121,10 +171,24 @@ scroll remain stable.
 - Container disappears during an action.
 - Project membership changes during a group start or stop.
 - All group targets are already in the requested state.
+- Long project, service, container, image, status, and port values.
+- A matching child in an otherwise collapsed project during active search.
+- The focused row or action disappears during an authoritative refresh.
 
-## Exclusions
+## Exclusions from this slice
 
 - Creating or recreating a container.
 - Compose dependency ordering or health waiting.
 - Project deletion; owned by feature 003.
-- Pause, resume, restart, rename, or update operations in the first release.
+- Pause, resume, restart, rename, or update operations in this slice.
+- List-wide statistics streams. WX-FR-036 permits bounded one-shot CPU and
+  memory reads for visible running rows only.
+- Last-started inspection fan-out, inventory charts, or unsupported Docker Desktop services.
+- Bulk removal. WX-FR-037 permits reviewed start and stop for checked,
+  visible, eligible containers only.
+- Workspace search belongs to WR-FR-015 and selected-container charts to
+  WR-FR-010. Neither adds a list-wide observation stream.
+
+## Release integration
+
+WX-FR-036–038 own visible-row samples, selected lifecycle operations and restart. WX-FR-044–046 cover creation. See the [extension requirements](../008-workspace-redesign/extensions.md).

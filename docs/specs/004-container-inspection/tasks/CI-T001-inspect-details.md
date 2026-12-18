@@ -5,7 +5,7 @@ requirements: [CI-FR-001, CI-FR-002, CI-FR-003, CI-FR-004, CI-FR-011]
 acceptance: [CI-AC-001, CI-AC-006]
 depends_on: [EI-T007, WM-T003]
 parallel: false
-status: planned
+status: implemented
 ---
 
 # Implement selected-container inspect details
@@ -30,3 +30,5 @@ Inspect fixtures, missing fields, rapid selection race, and component rendering.
 
 CI-AC-001 and inspect portion of CI-AC-006 pass without main-thread I/O.
 
+Implementation note: normalized inspect details, concealed environment values,
+selectable filtered raw JSON, and selection generations are implemented.

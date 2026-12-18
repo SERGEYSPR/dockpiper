@@ -1,0 +1,14 @@
+{"stream":"Step 1/4 : FROM scratch"}
+{"stream":"\n"}
+{"stream":" ---\u003e \n"}
+{"stream":"Step 2/4 : LABEL wr.task=\"047\""}
+{"stream":"\n"}
+{"stream":" ---\u003e Using cache\n"}
+{"stream":" ---\u003e c0ba4a6897e1\n"}
+{"stream":"Step 3/4 : COPY data /data"}
+{"stream":"\n"}
+{"stream":" ---\u003e Using cache\n"}
+{"stream":" ---\u003e bf2053a890e4\n"}
+{"stream":"Step 4/4 : COPY missing /missing"}
+{"stream":"\n"}
+{"error":"COPY failed: file not found in build context or excluded by .dockerignore: stat missing: file does not exist","errorDetail":{"message":"COPY failed: file not found in build context or excluded by .dockerignore: stat missing: file does not exist"}}

@@ -5,7 +5,7 @@ requirements: [VM-FR-001, VM-FR-002, VM-FR-003, VM-FR-004, VM-FR-005, VM-FR-006,
 acceptance: [VM-AC-001, VM-AC-002, VM-AC-003, VM-AC-004, VM-AC-005]
 depends_on: [VM-T003, PD-T007]
 parallel: false
-status: planned
+status: in-progress
 ---
 
 # Verify feature 006 and volume preservation
@@ -23,4 +23,3 @@ and convergence.
 ## Done when
 
 Every VM requirement has evidence and roadmap R6 can be marked done.
-

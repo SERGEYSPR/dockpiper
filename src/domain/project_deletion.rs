@@ -249,11 +249,18 @@ mod tests {
             name: id.to_owned(),
             driver: None,
             scope: None,
-            internal: false,
-            attachable: false,
-            ingress: false,
+            internal: Some(false),
+            attachable: Some(false),
+            ingress: Some(false),
             labels,
-            attached_endpoint_ids: vec!["foreign-endpoint".to_owned()],
+            ranges: vec![],
+            endpoints: Some(
+                [(
+                    "foreign-endpoint".to_owned(),
+                    crate::domain::NetworkEndpoint::default(),
+                )]
+                .into(),
+            ),
         }
     }
 

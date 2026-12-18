@@ -1,0 +1,22 @@
+<gresources>
+  <gresource prefix="/native-docker-desktop/icons/scalable/actions">
+    <file alias="wr-brand-symbolic.svg">icons/wr-brand-symbolic.svg</file>
+    <file alias="wr-build-symbolic.svg">icons/wr-build-symbolic.svg</file>
+    <file alias="wr-collapse-symbolic.svg">icons/wr-collapse-symbolic.svg</file>
+    <file alias="wr-container-symbolic.svg">icons/wr-container-symbolic.svg</file>
+    <file alias="wr-expand-symbolic.svg">icons/wr-expand-symbolic.svg</file>
+    <file alias="wr-external-symbolic.svg">icons/wr-external-symbolic.svg</file>
+    <file alias="wr-image-symbolic.svg">icons/wr-image-symbolic.svg</file>
+    <file alias="wr-more-symbolic.svg">icons/wr-more-symbolic.svg</file>
+    <file alias="wr-network-symbolic.svg">icons/wr-network-symbolic.svg</file>
+    <file alias="wr-overview-symbolic.svg">icons/wr-overview-symbolic.svg</file>
+    <file alias="wr-project-symbolic.svg">icons/wr-project-symbolic.svg</file>
+    <file alias="wr-refresh-symbolic.svg">icons/wr-refresh-symbolic.svg</file>
+    <file alias="wr-search-symbolic.svg">icons/wr-search-symbolic.svg</file>
+    <file alias="wr-settings-symbolic.svg">icons/wr-settings-symbolic.svg</file>
+    <file alias="wr-start-symbolic.svg">icons/wr-start-symbolic.svg</file>
+    <file alias="wr-stop-symbolic.svg">icons/wr-stop-symbolic.svg</file>
+    <file alias="wr-trash-symbolic.svg">icons/wr-trash-symbolic.svg</file>
+    <file alias="wr-volume-symbolic.svg">icons/wr-volume-symbolic.svg</file>
+  </gresource>
+</gresources>

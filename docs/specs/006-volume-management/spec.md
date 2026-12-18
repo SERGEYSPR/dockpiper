@@ -1,6 +1,6 @@
 # Feature Specification 006: Volume Management
 
-Status: Draft  
+Status: Implemented; graphical acceptance evidence in progress
 Roadmap: [R6](../../product/roadmap.md)  
 Product requirements: PR-009, PR-011
 
@@ -46,9 +46,12 @@ only when the current inventory shows no attached container.
   volume remains.
 - `VM-AC-005`: Compose project deletion leaves its named volume visible.
 
-## Exclusions
+## Exclusions from this slice
 
 - Volume creation, prune, browse, backup, restore, clone, or bulk removal.
 - Direct access to files beneath the volume mount point.
 - Anonymous-volume deletion.
 
+## Release integration
+
+WX-FR-049–050 own creation and read-only access. Direct host path access remains prohibited. See the [extension requirements](../008-workspace-redesign/extensions.md).

@@ -1,6 +1,6 @@
 # Feature Specification 004: Container Inspection
 
-Status: Draft  
+Status: Implemented; real-Engine acceptance evidence in progress
 Roadmap: [R4](../../product/roadmap.md)  
 Product requirements: PR-007, PR-011
 
@@ -40,7 +40,8 @@ selected running container.
 - `CI-FR-007`: The log buffer shall be bounded and shall disclose when old
   entries are discarded.
 - `CI-FR-008`: The system shall stream stats only for the selected running
-  container.
+  container. Independent non-streaming reads for visible running rows follow
+  [WX-FR-036](../008-workspace-redesign/contracts/extensions.md).
 - `CI-FR-009`: Missing stats fields shall display unavailable rather than a
   fabricated zero.
 - `CI-FR-010`: Selection change, disconnect, view closure, or shutdown shall
@@ -49,6 +50,9 @@ selected running container.
   a newly selected container.
 - `CI-FR-012`: Diagnostic export shall exclude environment values, raw inspect
   JSON, and log content by default.
+- `CI-FR-013`: Incoming detail, log, and statistics updates shall preserve the
+  active inspection tab and the user's scroll position within Overview, Logs,
+  Stats, and Inspect; selecting a different container may reset the viewport.
 
 ## Non-functional requirements
 
@@ -73,11 +77,26 @@ selected running container.
   container's late data under the second.
 - `CI-AC-007`: Exported diagnostics contain no revealed environment values,
   inspect payload, or logs.
+- `CI-AC-008`: Given a user has scrolled within any inspection tab, when live
+  statistics or logs update, then changed values appear in place without
+  replacing the tab widgets, changing the active tab, or returning its
+  viewport to the top.
 
-## Exclusions
+## Exclusions from this slice
 
 - Exec, terminal, debug toolbox, and process control.
-- Container filesystem browsing or editing.
+- Container filesystem editing. Read-only browsing is covered by
+  [WX-FR-055](../008-workspace-redesign/contracts/extensions.md#container-files-wx-fr-055).
 - Container configuration mutation.
-- Log persistence or export in the first release.
+- Log persistence or export in this slice.
 
+## Workspace integration
+
+CI-FR-008 and CI-FR-009 also apply to [WR-FR-010](../008-workspace-redesign/spec.md)
+chart history. Only the selected running container supplies chart history.
+WR-FR-009 owns the separate project log view and source coverage. The header
+delegates existing lifecycle actions to feature 002. Inspection stays read-only.
+
+## Release integration
+
+WX-FR-036 owns bounded inventory sampling separately from selected live inspection. WX-FR-039, 054 and 055 own explicit exports, terminal sessions and file viewing. See the [extension requirements](../008-workspace-redesign/extensions.md).
