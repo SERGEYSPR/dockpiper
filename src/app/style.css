@@ -114,6 +114,26 @@
   border: 1px solid @wr_border;
 }
 
+.app-shell .volume-tree > header button {
+  background: @wr_header;
+  color: @wr_secondary;
+}
+
+.app-shell .volume-tree > header button label {
+  opacity: 1;
+  color: @wr_secondary;
+}
+
+.app-shell .volume-tree row:selected {
+  background: @wr_selection;
+  color: @wr_text;
+}
+
+.app-shell .volume-tree row:focus-visible {
+  outline: 2px solid @wr_focus;
+  outline-offset: -2px;
+}
+
 .app-shell .workload-header {
   min-height: 42px;
   background: @wr_header;

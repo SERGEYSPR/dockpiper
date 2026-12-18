@@ -119,12 +119,7 @@ fn parse(bytes: &[u8], name: &str, truncated: bool) -> Result<Contents, GatewayE
         }
         let size = usize::try_from(first.size()).map_err(|_| oversized())?;
         check_end(bytes, 512 + size.next_multiple_of(512))?;
-        return std::str::from_utf8(&bytes[512..512 + size])
-            .ok()
-            .filter(|s| {
-                !s.chars()
-                    .any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
-            })
+        return super::archive::text(&bytes[512..512 + size])
             .map(|s| Contents::Text(s.to_owned()))
             .ok_or_else(|| {
                 GatewayError::new(

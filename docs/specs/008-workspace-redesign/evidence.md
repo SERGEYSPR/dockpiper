@@ -1290,7 +1290,32 @@ all-target Clippy passed.
 
 ## WR-T050
 
-[Browse and export volume contents](tasks/WR-T050-volume-files.md) · WX-AC-050 passed
+[Browse volumes and download individual files](tasks/WR-T050-volume-files.md) · WX-AC-050 passed
+
+### On-demand reader
+
+The GTK client ran under Xvfb with a dedicated rootless Docker 29.1.3
+Engine. The volume included a sparse 16 GiB file and a mode 0700 directory
+owned by UID 999. Opening Files listed the root without its descendants.
+Expanded two levels, previewed a configuration file, checked binary and
+oversized preview warnings, collapsed and searched loaded paths, then
+reopened a match. Downloaded a 64 MiB file through the chooser and verified
+its bytes with `cmp` and permissions with `stat`. Canceling a 16 GiB download
+after bytes reached the temporary file left no partial or destination file.
+Reopened the reader and left the tab. Verified container and image cleanup.
+
+Ran `WR_READER_FIXTURE=reader-fixture cargo test --locked --offline --no-default-features --test volume_files`
+with `DOCKER_HOST` set to each of two isolated sockets (classic vfs and
+containerd overlayfs). Both passed. To reproduce, on an isolated local
+Engine prepare a dedicated default local volume labeled
+`io.github.native-docker-desktop.fixture=volume-files` with these entries.
+
+- `PG_VERSION` contains `17` and a newline.
+- `base/1234/postgresql.conf` contains `port = 5432` and a newline.
+- `base/1234/data` is a 64 MiB file.
+- `pipe` is a FIFO and `link` is a symbolic link to an unavailable target.
+
+### Earlier snapshot implementation (superseded)
 
 Under Xvfb on an isolated rootless Engine, opened Files, read a nested
 fixture, canceled the save chooser and exported both the file and a tar.

@@ -1,4 +1,4 @@
-pub mod archive;
+mod archive;
 mod bollard;
 pub mod build;
 pub mod container_files;
@@ -7,7 +7,7 @@ mod gateway;
 pub mod registry;
 mod ssh;
 pub mod terminal;
-pub(crate) mod volume_files;
+pub mod volume_files;
 
 pub use bollard::BollardGatewayFactory;
 pub(crate) use endpoint::resolve_with_source;

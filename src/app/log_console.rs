@@ -432,7 +432,7 @@ fn at_bottom(adj: &gtk::Adjustment) -> bool {
 mod tests {
     use super::*;
     use crate::app::log_export::visible_text;
-    #[test]
+    #[gtk::test]
     #[ignore = "requires a display (run with xvfb-run)"]
     fn export_freezes_only_visible_retained_records() {
         use relm4::adw;

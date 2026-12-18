@@ -501,9 +501,10 @@ impl DockerGateway for BollardGateway {
     async fn volume_files(
         &self,
         volume: &VolumeSummary,
+        requests: super::volume_files::Requests,
         cancel: &tokio_util::sync::CancellationToken,
-    ) -> Result<super::archive::Snapshot, GatewayError> {
-        super::volume_files::read(&self.docker, volume, cancel).await
+    ) -> Result<(), GatewayError> {
+        super::volume_files::read(&self.docker, volume, requests, cancel).await
     }
 
     async fn create_volume(

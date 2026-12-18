@@ -94,10 +94,10 @@ No extension permits global prune, forced deletion, elevation or executing previ
 - `WX-AC-049` Test invalid and duplicate names and creation of a uniquely labeled disposable volume. An existing volume is never misreported as newly created.
 - [Task WR-T049](tasks/WR-T049-volume-create.md)
 
-### Browse and export volume contents
+### Browse volumes and download individual files
 
-- `WX-FR-050` An explicitly authorized volume supports read-only browsing and a controlled export.
-- `WX-AC-050` Exercise traversal attempts, symlinks, permission errors, large entries and canceled exports using isolated content. Only selected volume data is readable and the source remains unchanged.
+- `WX-FR-050` An explicitly authorized volume supports a collapsible tree of file metadata loaded one directory at a time, independent of total volume size. Search loaded paths and download individual files. Double-click or press Enter to preview a text file read-only.
+- `WX-AC-050` Verify nested folders, metadata, large volumes, single-file downloads, and text-only activation. Exercise traversal attempts, symlinks, permission errors, large entries and canceled downloads using isolated content. Only selected volume data is readable and the source remains unchanged.
 - [Task WR-T050](tasks/WR-T050-volume-files.md)
 
 ### Create a local network

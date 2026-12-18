@@ -81,13 +81,13 @@ navigation and **Alt Left** to return from details.
   letter or digit. The app uses the local driver with default options
   and verifies a unique creation label before opening the volume.
 - Select a local volume with default options and choose **Files → Read
-  volume**. A temporary stopped container mounts the volume read-only.
-  This requires a local image without declared volumes and Docker support
-  for read-only archive access. Snapshots allow 32 MiB total, 16 MiB per
-  file and 4,096 entries. Links and extended archive headers are rejected.
-  Preview small text files or export a file or sanitized tar to a new local
-  destination. Files can contain secrets. Active writers can change the
-  contents during a read.
+  volume**. The app runs a temporary, network-isolated reader from its
+  bundled image with the volume mounted read-only. Expand folders to load
+  metadata and search loaded paths. Double-click to preview UTF-8 text
+  up to 64 KiB or choose **Download file** to save an individual file
+  of any size. Files may contain secrets or change during a read. Leaving
+  Files closes the reader and removes its temporary container and image.
+  Requires a Linux Engine with openat2 support and matching CPU architecture.
 - Choose **Networks → Create network** for a local bridge outside Compose.
   Use an unused name and leave addresses blank for automatic IPv4 settings,
   or supply a private subnet with an optional allocation range and gateway.
@@ -131,7 +131,8 @@ save to return to the local socket or discovery.
 
 [rust-toolchain.toml](rust-toolchain.toml) pins Rust 1.100.1 with Clippy and
 rustfmt. [Cargo.toml](Cargo.toml) requires Rust 1.100 or newer and uses the
-2024 edition.
+2024 edition. The bundled volume reader needs a C compiler, Linux headers
+and static libc at build time (on Debian or Ubuntu, install build-essential).
 
 Run the Engine core checks without a graphical session.
 

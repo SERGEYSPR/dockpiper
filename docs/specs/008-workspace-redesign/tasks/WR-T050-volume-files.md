@@ -8,7 +8,7 @@ parallel: false
 status: done
 ---
 
-# Browse and export volume contents
+# Browse volumes and download individual files
 
 [Task index](extensions.md) · [Requirements](../extensions.md) · References [05](<../../../../references/Storefront_pgdata volume details-5.png>)
 
@@ -16,11 +16,11 @@ Approved for this release under the [extension contract](../contracts/extensions
 
 ## Outcome
 
-An explicitly authorized volume supports read-only browsing and a controlled export.
+An explicitly authorized volume supports on-demand read-only browsing, text previews and individual file downloads.
 
 ## Expected changes
 
-Establish an approved read-only access mechanism before adding Files and Export. Define path boundaries, size limits, destination conflict policy and partial-file cleanup. Never read arbitrary host mount paths.
+Use the bundled reader to enumerate one directory or stream a selected file. Verify path boundaries, preview limits, destination conflicts and cleanup. Never read arbitrary host mount paths.
 
 **Files or modules**
 
@@ -30,7 +30,7 @@ Establish an approved read-only access mechanism before adding Files and Export.
 
 ## Verification
 
-WX-AC-050 — Exercise traversal attempts, symlinks, permission errors, large entries and canceled exports using isolated content.
+WX-AC-050 — Exercise traversal attempts, symlinks, permission errors, large entries and canceled downloads using isolated content.
 
 ## Done when
 

@@ -81,8 +81,9 @@ pub trait DockerGateway: Send + Sync {
     async fn volume_files(
         &self,
         _: &VolumeSummary,
+        _: super::volume_files::Requests,
         _: &tokio_util::sync::CancellationToken,
-    ) -> Result<super::archive::Snapshot, GatewayError> {
+    ) -> Result<(), GatewayError> {
         Err(GatewayError::new(
             crate::domain::GatewayErrorKind::IncompatibleApi,
             "Volume reads are unavailable.",

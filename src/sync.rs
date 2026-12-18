@@ -801,8 +801,9 @@ impl SyncHandle {
     pub async fn volume_files(
         &self,
         volume: &crate::domain::VolumeSummary,
+        requests: crate::docker::volume_files::Requests,
         cancel: CancellationToken,
-    ) -> Result<crate::docker::archive::Snapshot, GatewayError> {
+    ) -> Result<(), GatewayError> {
         let stale = || {
             GatewayError::new(
                 GatewayErrorKind::DaemonUnavailable,
@@ -829,14 +830,13 @@ impl SyncHandle {
             return Err(stale());
         }
         let lifetime = cancel.child_token();
-        let read = gateway.volume_files(volume, &lifetime);
+        let read = gateway.volume_files(volume, requests, &lifetime);
         tokio::pin!(read);
         let reason = tokio::select! {
             biased;
             () = self.cancellation.cancelled() => stale(),
             _ = sessions.changed() => stale(),
             () = cancel.cancelled() => crate::docker::volume_files::cancelled(),
-            () = tokio::time::sleep(Duration::from_secs(30)) => GatewayError::new(GatewayErrorKind::Timeout,"Reading volume files timed out."),
             result = &mut read => return result,
         };
         lifetime.cancel();

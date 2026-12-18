@@ -176,28 +176,27 @@ listing. Report any uncertain outcome without retrying or deleting anything.
 ## Volume contents
 
 On **Read volume**, require a fresh selection and a local volume without
-driver options. Compare the inspected volume before and after creating a
-temporary stopped container. Choose a local image by immutable ID without
-declared volumes from the 32 smallest. Never pull or start it. Use a random
-mount target, a read-only mount with copy-up disabled and a read-only root.
-Verify the single mount and download only its root through the archive API.
-If the Engine cannot mount it read-only, fail closed. Docker has no atomic
-mount-by-volume-ID API. Concurrent deletion can recreate the name, so verify
-metadata again before reading and never remove a volume during cleanup.
+driver options. Check the inspected identity before and after creating the
+helper, and again for each request. Docker lacks an atomic mount-by-ID
+operation. Concurrent deletion can recreate the name. Never remove a volume.
 
-Bound reads to 30 seconds plus helper creation and cleanup in flight.
-Await cleanup on cancellation and normal exit. Use exact-ID, non-forced
-removal without deleting volumes. An unreachable Engine or abrupt process
-termination can leave a stopped helper named `wr-reader-…`.
+The archive API sends directory data recursively. To avoid transferring
+database files while browsing, import only the app's static reader into
+a uniquely labeled temporary image and run it by immutable ID. No registry,
+shell, network, Docker logging, arbitrary local image or host path access.
+Verify the single read-only, no-copy mount and use a read-only root.
+Give the reader only the capability needed to read restricted files.
+On exit, cancellation, failure or connection replacement, stop and remove
+the exact helper and remove its image without force or pruning. A lost
+Engine or abrupt exit may leave labeled reader resources.
 
-Limit the archive to 32 MiB, 4,096 entries and 16 MiB per file. Accept only
-regular files and directories with safe relative UTF-8 paths, a single root,
-ordered parents and no duplicates. Reject links and extended headers.
-Preview UTF-8 text up to 64 KiB. Discard snapshots on exit from Files.
-Save a single file or rebuild a tar with private modes and no original
-metadata. Use a private temporary sibling and no-replace commit. Cancellation
-before commit and write errors discard the temporary file. The volume may
-change during a read. This feature does not provide a consistent database backup.
+List immediate children on expansion with size, UTC modification time and
+mode. Limit each listing to 50,000 entries and disclose omissions. Search
+loaded paths only. Reject traversal and never open links or special files.
+Double-click or Enter previews up to 64 KiB of UTF-8 text. Stream one
+selected regular file to a private temporary sibling and commit without
+overwriting only after a complete transfer. Discard partial files and
+clear the tree and preview on exit. Active writers can change files mid-read.
 
 ## Local network creation
 

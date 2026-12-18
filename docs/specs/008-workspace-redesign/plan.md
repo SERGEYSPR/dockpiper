@@ -29,6 +29,7 @@ Keep the existing release milestones and their incomplete acceptance work intact
 - Preserve the keyed workload table. Reconcile image and volume lists by identity. Split inspection updates by tab and sample so a log event cannot recreate charts or reset a menu.
 - Keep observations, retries, deadlines, cancellation and refresh in the synchronizer. Normalize optional Engine data in the adapter. Keep classification, usage, rates and eligibility pure. Never pass client models into GTK.
 - Authorize no additional Engine mutation through WR-T035. Retain the [constitution](../../constitution.md) and existing gateway, workload, deletion, inspection, image and volume contracts. No CLI, VM, elevation, shell execution, background daemon or webview is needed.
+- For WR-T050, keep a temporary reader attached while the Files tab is active. The Engine archive API would transfer directory contents recursively. Build a static Linux executable from `src/docker/volume_reader.c` so directory enumeration and descriptor-based path checks run inside a minimal container without invoking a shell or downloading an image. Use the [volume contract](contracts/extensions.md#volume-contents) for isolation and cleanup.
 - Follow the [WR-T001 decisions](evidence.md#wr-t001). Ship page entries only alongside working views. New settings and optional readings must tolerate missing providers and failed persistence.
 
 ## Verification per task

@@ -34,7 +34,7 @@ passed after WR-T055.
 | Task | Outcome | Depends on | References |
 | --- | --- | --- | --- |
 | [WR-T049](WR-T049-volume-create.md) | Create a named volume | WR-T014 | 05 |
-| [WR-T050](WR-T050-volume-files.md) | Browse and export volume contents | WR-T014 | 05 |
+| [WR-T050](WR-T050-volume-files.md) | Browse volumes and download individual files | WR-T014 | 05 |
 | [WR-T051](WR-T051-network-create.md) | Create a local network | WR-T021 | 08 |
 | [WR-T052](WR-T052-network-links.md) | Manage a container network attachment | WR-T021 | 08 |
 | [WR-T053](WR-T053-remote.md) | Define and activate remote connection profiles | WR-T030 | 02 |
