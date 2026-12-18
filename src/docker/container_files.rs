@@ -199,7 +199,10 @@ fn parse(bytes: &[u8], name: &str, truncated: bool) -> Result<Contents, GatewayE
 }
 
 fn check_end(bytes: &[u8], end: usize) -> Result<(), GatewayError> {
-    if bytes.len() < end + 1024 || bytes.len() % 512 != 0 || bytes[end..].iter().any(|b| *b != 0) {
+    if bytes.len() < end + 1024
+        || !bytes.len().is_multiple_of(512)
+        || bytes[end..].iter().any(|b| *b != 0)
+    {
         return Err(invalid());
     }
     Ok(())

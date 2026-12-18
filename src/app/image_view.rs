@@ -730,10 +730,10 @@ fn present_tag(
     dialog.set_extra_child(Some(&form));
     repository.grab_focus();
     dialog.connect_response(None, move |_, response| {
-        if response == "tag" {
-            if let Ok(target) = LocalTag::new(&repository.text(), &tag.text()) {
-                let _ = input.send(AppMsg::TagImage(generation, source.clone(), target));
-            }
+        if response == "tag"
+            && let Ok(target) = LocalTag::new(&repository.text(), &tag.text())
+        {
+            let _ = input.send(AppMsg::TagImage(generation, source.clone(), target));
         }
     });
     dialog.present();
@@ -931,7 +931,10 @@ mod tests {
                 "query {query}"
             );
         }
-        assert!(filter_images(&images, "missing", Usage::All, ResourceFreshness::Fresh).is_empty());
+        assert_eq!(
+            filter_images(&images, "missing", Usage::All, ResourceFreshness::Fresh),
+            Vec::<&ImageView>::new()
+        );
     }
 
     #[test]
@@ -961,13 +964,17 @@ mod tests {
             filter_images(&images, "STABLE", Usage::Used, fresh),
             [&images[0]]
         );
-        assert!(filter_images(&images, "stable", Usage::Unused, fresh).is_empty());
+        assert_eq!(
+            filter_images(&images, "stable", Usage::Unused, fresh),
+            Vec::<&ImageView>::new()
+        );
         assert_eq!(
             filter_images(&images, "dangling", Usage::Unused, fresh),
             [&images[1]]
         );
-        assert!(
-            filter_images(&images, "", Usage::Unused, ResourceFreshness::Unavailable).is_empty()
+        assert_eq!(
+            filter_images(&images, "", Usage::Unused, ResourceFreshness::Unavailable),
+            Vec::<&ImageView>::new()
         );
     }
 }

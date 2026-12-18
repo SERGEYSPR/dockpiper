@@ -80,10 +80,10 @@ pub(super) fn create_button(
         entry.grab_focus();
         let input = input.clone();
         dialog.connect_response(None, move |_, response| {
-            if response == "create" {
-                if let Ok(request) = validate(&entry.text()) {
-                    let _ = input.send(AppMsg::CreateVolume(generation, request));
-                }
+            if response == "create"
+                && let Ok(request) = validate(&entry.text())
+            {
+                let _ = input.send(AppMsg::CreateVolume(generation, request));
             }
         });
         dialog.present();
@@ -595,6 +595,9 @@ mod tests {
             .len(),
             1
         );
-        assert!(filter_volumes(&[view], "missing", ResourceFreshness::Fresh).is_empty());
+        assert_eq!(
+            filter_volumes(&[view], "missing", ResourceFreshness::Fresh),
+            Vec::<&VolumeView>::new()
+        );
     }
 }

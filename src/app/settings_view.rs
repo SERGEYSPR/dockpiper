@@ -385,11 +385,11 @@ pub(super) fn summary(view: &InventoryView) -> String {
         source(view),
         super::connection_text(&view.connection)
     );
-    if !matches!(view.connection, ConnectionState::Connected(_)) {
-        if let Some(endpoint) = &view.endpoint {
-            text.push('\n');
-            text.push_str(&endpoint.display());
-        }
+    if !matches!(view.connection, ConnectionState::Connected(_))
+        && let Some(endpoint) = &view.endpoint
+    {
+        text.push('\n');
+        text.push_str(&endpoint.display());
     }
     text
 }

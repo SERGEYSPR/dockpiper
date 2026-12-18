@@ -90,10 +90,10 @@ impl Files {
         for (button, all) in [(&state.export, true), (&state.file, false)] {
             let weak = Rc::downgrade(&state);
             button.connect_clicked(move |button| {
-                if let Some(window) = button.root().and_downcast::<gtk::Window>() {
-                    if let Some(s) = weak.upgrade() {
-                        s.save(&window, all);
-                    }
+                if let Some(window) = button.root().and_downcast::<gtk::Window>()
+                    && let Some(s) = weak.upgrade()
+                {
+                    s.save(&window, all);
                 }
             });
         }

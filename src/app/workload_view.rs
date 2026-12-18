@@ -1228,25 +1228,19 @@ fn format_ports(member: &ContainerWorkload) -> String {
 }
 
 pub(super) fn format_status(member: &ContainerWorkload) -> String {
-    let base = member
-        .container
+    let container = &member.container;
+    let base = container
         .status
-        .clone()
-        .unwrap_or_else(|| state_text(&member.container.state).to_owned());
-    member
-        .container
-        .health
-        .as_ref()
-        .map_or(base.clone(), |health| {
-            if base
-                .to_ascii_lowercase()
-                .contains(&health.to_ascii_lowercase())
-            {
-                base
-            } else {
-                format!("{base} · {health}")
-            }
-        })
+        .as_deref()
+        .unwrap_or_else(|| state_text(&container.state));
+    if let Some(health) = &container.health
+        && !base
+            .to_ascii_lowercase()
+            .contains(&health.to_ascii_lowercase())
+    {
+        return format!("{base} · {health}");
+    }
+    base.to_owned()
 }
 
 pub(super) fn container_status_class(member: &ContainerWorkload) -> &'static str {
@@ -1310,10 +1304,10 @@ impl RowMonitor {
         for table in [containers, services] {
             let weak = Rc::downgrade(&monitor.0);
             table.scroll.vadjustment().connect_value_changed(move |_| {
-                if let Some(state) = weak.upgrade() {
-                    if let Some(viewport) = &*state.borrow() {
-                        viewport.refresh();
-                    }
+                if let Some(state) = weak.upgrade()
+                    && let Some(viewport) = &*state.borrow()
+                {
+                    viewport.refresh();
                 }
             });
         }

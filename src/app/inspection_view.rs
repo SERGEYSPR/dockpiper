@@ -201,11 +201,10 @@ impl InspectionView {
             let updating = updating.clone();
             let generation = page_generation.clone();
             button.connect_toggled(move |button| {
-                if !updating.get() {
-                    if let Some(page) = generation.get() {
-                        let _ =
-                            input.send(AppMsg::SetEnvironmentRevealed(page, button.is_active()));
-                    }
+                if !updating.get()
+                    && let Some(page) = generation.get()
+                {
+                    let _ = input.send(AppMsg::SetEnvironmentRevealed(page, button.is_active()));
                 }
             });
             button
@@ -376,12 +375,11 @@ impl InspectionView {
         let tab_sender = sender.input_sender().clone();
         let tab_updating = updating.clone();
         stack.connect_visible_child_name_notify(move |stack| {
-            if !tab_updating.get() {
-                if let Some(tab) =
+            if !tab_updating.get()
+                && let Some(tab) =
                     InspectionTab::from_stack_name(stack.visible_child_name().as_deref())
-                {
-                    let _ = tab_sender.send(AppMsg::SetInspectionTab(tab));
-                }
+            {
+                let _ = tab_sender.send(AppMsg::SetInspectionTab(tab));
             }
         });
         root.append(&stack);

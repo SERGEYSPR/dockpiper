@@ -157,10 +157,8 @@ impl<K: Eq> ListWidgets<K> {
         }
         self.rows = rows;
         let viewport = self.scroll.child().and_downcast::<gtk::Viewport>();
-        if entering {
-            if let Some(viewport) = &viewport {
-                viewport.set_scroll_to_focus(false);
-            }
+        if entering && let Some(viewport) = &viewport {
+            viewport.set_scroll_to_focus(false);
         }
         if let Some(index) = target {
             if let Some((_, button)) = self.rows.get(index).or_else(|| self.rows.last()) {
@@ -676,10 +674,10 @@ fn setup_navigation(
             } else {
                 // A resize can fold the sidebar while a row popover owns focus.
                 // Return focus to the opener only when leaving the sidebar.
-                if let Some(focus) = panel.root().and_then(|root| root.focus()) {
-                    if panel.flap().is_some_and(|rail| !focus.is_ancestor(&rail)) {
-                        return;
-                    }
+                if let Some(focus) = panel.root().and_then(|root| root.focus())
+                    && panel.flap().is_some_and(|rail| !focus.is_ancestor(&rail))
+                {
+                    return;
                 }
                 &opener
             };
@@ -854,11 +852,12 @@ pub(super) fn build(
     let keys = gtk::EventControllerKey::new();
     let link = parent_link.downgrade();
     keys.connect_key_pressed(move |_, key, _, modifiers| {
-        if key == gtk::gdk::Key::Left && modifiers == gtk::gdk::ModifierType::ALT_MASK {
-            if let Some(link) = link.upgrade().filter(WidgetExt::is_visible) {
-                link.emit_clicked();
-                return gtk::glib::Propagation::Stop;
-            }
+        if key == gtk::gdk::Key::Left
+            && modifiers == gtk::gdk::ModifierType::ALT_MASK
+            && let Some(link) = link.upgrade().filter(WidgetExt::is_visible)
+        {
+            link.emit_clicked();
+            return gtk::glib::Propagation::Stop;
         }
         gtk::glib::Propagation::Proceed
     });

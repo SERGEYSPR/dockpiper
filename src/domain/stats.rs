@@ -1,6 +1,6 @@
 use std::{collections::VecDeque, time::Duration};
 
-const MAX_AGE: Duration = Duration::from_secs(300);
+const MAX_AGE: Duration = Duration::from_mins(5);
 const MAX_POINTS: usize = 600;
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -57,7 +57,7 @@ impl StatsHistory {
             || self
                 .points
                 .front()
-                .is_some_and(|first| point.at - first.at > MAX_AGE)
+                .is_some_and(|first| point.at.saturating_sub(first.at) > MAX_AGE)
         {
             self.points.pop_front();
         }

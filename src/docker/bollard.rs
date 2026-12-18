@@ -934,7 +934,7 @@ fn convert_container(
     let mut networks: Vec<_> = model
         .network_settings
         .and_then(|settings| settings.networks)
-        .map(|networks| {
+        .map_or_default(|networks| {
             networks
                 .into_iter()
                 .map(|(name, endpoint)| NetworkAttachment {
@@ -942,8 +942,7 @@ fn convert_container(
                     id: endpoint.network_id.and_then(NetworkId::new),
                 })
                 .collect()
-        })
-        .unwrap_or_default();
+        });
     // Stable ordering prevents a map iteration change restarting observation.
     networks.sort_by(|a, b| a.name.cmp(&b.name));
     let mounts = model
@@ -1012,7 +1011,7 @@ fn convert_inspected_container(
         }
     }
     let concealed_json = serialize(&model)?;
-    let id = required_id(model.id.clone(), "container", ContainerId::new)?;
+    let id = required_id(model.id, "container", ContainerId::new)?;
     let config = model.config.unwrap_or_default();
     let state = model.state.unwrap_or_default();
     let ports = model
@@ -1089,8 +1088,8 @@ fn convert_inspected_container(
     Ok(ContainerDetails {
         id,
         name: model.name,
-        created_at: model.created.map(|value| value.to_string()),
-        image: model.image.or(config.image.clone()),
+        created_at: model.created,
+        image: model.image.or(config.image),
         command: model.path.map(|path| match model.args {
             Some(args) if !args.is_empty() => format!("{path} {}", args.join(" ")),
             _ => path,
@@ -1281,7 +1280,7 @@ pub(super) fn convert_volume(
         name,
         driver: Some(model.driver),
         mount_point: Some(model.mountpoint),
-        created_at: model.created_at.map(|value| value.to_string()),
+        created_at: model.created_at,
         scope: model.scope.map(|scope| scope.to_string()),
         labels: to_labels(model.labels),
         options: to_labels(model.options),

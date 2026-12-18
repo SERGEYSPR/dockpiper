@@ -129,7 +129,7 @@ async fn verify_concurrent_use_and_untag(image_id: &ImageId, fixture: &Fixture) 
         blocked.error.expect("concurrent consumer").kind,
         GatewayErrorKind::Conflict
     );
-    assert!(blocked.records.is_empty());
+    assert_eq!(blocked.records, []);
     assert_eq!(
         prepare().await.unwrap_err().kind,
         GatewayErrorKind::Conflict

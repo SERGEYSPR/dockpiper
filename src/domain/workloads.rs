@@ -766,14 +766,12 @@ mod tests {
                 "worker" | "redis" => Some("analytics"),
                 _ => None,
             };
-            let metadata = project
-                .map(|project| {
-                    labels(&[
-                        (COMPOSE_PROJECT_LABEL, project),
-                        (COMPOSE_SERVICE_LABEL, name),
-                    ])
-                })
-                .unwrap_or_default();
+            let metadata = project.map_or_default(|project| {
+                labels(&[
+                    (COMPOSE_PROJECT_LABEL, project),
+                    (COMPOSE_SERVICE_LABEL, name),
+                ])
+            });
             let state = if matches!(name, "worker" | "mailpit") {
                 ContainerState::Exited
             } else {
@@ -883,7 +881,7 @@ mod tests {
             selection.request(BulkAction::Start).targets[0].container_id,
             stopped.id
         );
-        assert!(selection.request(BulkAction::Stop).targets.is_empty());
+        assert_eq!(selection.request(BulkAction::Stop).targets, []);
 
         // Searching reveals a collapsed member. Hidden checks never return.
         selection.reconcile(&rows("api", WorkloadStatus::Running), &in_flight, true);
@@ -901,7 +899,7 @@ mod tests {
         assert_eq!(selection.count_for(BulkAction::Start), 1);
 
         selection.reconcile(&flat, &in_flight, false);
-        assert!(selection.request(BulkAction::Stop).targets.is_empty());
+        assert_eq!(selection.request(BulkAction::Stop).targets, []);
         let mut replacement = running;
         replacement.id = ContainerId::new("different").unwrap();
         let tree = classify_workloads(&[replacement, stopped], true);
@@ -910,7 +908,7 @@ mod tests {
             .rows(WorkloadMode::Flat, &BTreeSet::new());
         selection.reconcile(&flat, &in_flight, true);
         assert_eq!(selection.counts(), (1, 2));
-        assert!(selection.request(BulkAction::Stop).targets.is_empty());
+        assert_eq!(selection.request(BulkAction::Stop).targets, []);
         assert_eq!(selection.count_for(BulkAction::Start), 1);
     }
 }

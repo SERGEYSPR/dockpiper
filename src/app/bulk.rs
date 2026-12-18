@@ -76,13 +76,14 @@ impl App {
                 }
             }
             Message::Respond(confirm) => {
-                if let Some(request) = self.batch.review.take() {
-                    if confirm && self.review_current(&request) {
-                        if request.action != ActionKind::Restart {
-                            self.batch.selection.select(None, false);
-                        }
-                        self.run_action(request, sender);
+                if let Some(request) = self.batch.review.take()
+                    && confirm
+                    && self.review_current(&request)
+                {
+                    if request.action != ActionKind::Restart {
+                        self.batch.selection.select(None, false);
                     }
+                    self.run_action(request, sender);
                 }
             }
             _ => {}

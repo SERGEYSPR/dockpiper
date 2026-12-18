@@ -309,7 +309,7 @@ mod tests {
         let views = project_images(&[image("sha256:abc", &["<none>:<none>"])], &[]);
 
         assert!(views[0].dangling);
-        assert!(views[0].tags.is_empty());
+        assert_eq!(views[0].tags, Vec::<String>::new());
         assert_eq!(views[0].preferred_removal_target(), "sha256:abc");
     }
 

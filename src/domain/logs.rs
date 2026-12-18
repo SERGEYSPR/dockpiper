@@ -71,10 +71,9 @@ impl BoundedLogBuffer {
     fn insert(&mut self, index: usize, mut record: LogRecord, label_bytes: usize) {
         if record.byte_len() + label_bytes > self.max_bytes {
             let header = label_bytes + record.timestamp.as_ref().map_or(0, String::len);
-            let mut end = self.max_bytes.saturating_sub(header);
-            while !record.text.is_char_boundary(end) {
-                end -= 1;
-            }
+            let end = record
+                .text
+                .floor_char_boundary(self.max_bytes.saturating_sub(header));
             record.text.truncate(end);
             record.text.shrink_to_fit();
             self.truncated_count = self.truncated_count.saturating_add(1);

@@ -554,7 +554,7 @@ mod tests {
             &ActionRequest::new(
                 ActionKind::Start,
                 vec![
-                    target.clone(),
+                    target,
                     ContainerTarget {
                         container_id: ContainerId::new("other").unwrap(),
                         display_name: "db".into(),

@@ -91,7 +91,7 @@ impl Record {
     fn tick(&mut self) {
         self.elapsed = self.clock.elapsed();
         if let Some(step) = self.steps.last_mut() {
-            step.elapsed = self.elapsed - step.start;
+            step.elapsed = self.elapsed.saturating_sub(step.start);
         }
     }
 
@@ -122,10 +122,10 @@ impl Record {
                 start: self.elapsed,
                 offset: self.output.len(),
             });
-        } else if chunk == " ---> Using cache\n" {
-            if let Some(step) = self.steps.last_mut() {
-                step.cached = true;
-            }
+        } else if chunk == " ---> Using cache\n"
+            && let Some(step) = self.steps.last_mut()
+        {
+            step.cached = true;
         }
         self.output.push_str(&chunk);
     }
@@ -265,7 +265,7 @@ mod tests {
             SUCCESS.lines().find(|l| l.contains("aux")).unwrap(),
         );
         assert_eq!(history.records()[0].status(), "Success");
-        assert!(history.records()[0].output.is_empty());
+        assert_eq!(history.records()[0].output, "");
         assert!(history.records()[0].steps.is_empty());
     }
 

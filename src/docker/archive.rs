@@ -127,7 +127,7 @@ impl Snapshot {
         }
         if end == 0
             || bytes.len() < end + 1024
-            || bytes.len() % 512 != 0
+            || !bytes.len().is_multiple_of(512)
             || bytes[end..].iter().any(|b| *b != 0)
         {
             return Err(invalid());

@@ -66,10 +66,10 @@ impl ProjectObserver {
     }
 
     pub(super) async fn control(&self, selection: &ProjectLogSelection, command: ProjectCommand) {
-        if let Some((current, input, _)) = &self.active {
-            if current == selection {
-                let _ = input.send(command).await;
-            }
+        if let Some((current, input, _)) = &self.active
+            && current == selection
+        {
+            let _ = input.send(command).await;
         }
     }
 }
@@ -82,8 +82,7 @@ fn members(
         .projects
         .into_iter()
         .find(|group| group.key == selection.project)
-        .map(|g| selection.sources(&g))
-        .unwrap_or_default()
+        .map_or_default(|g| selection.sources(&g))
 }
 
 type Item = Result<LogRecord, GatewayError>;
@@ -353,14 +352,21 @@ async fn run(
     updates.send_replace(batch);
     loop {
         tokio::select! {
-            result=inventory.changed()=>{
-                if result.is_err(){break;}
-                let view=inventory.borrow_and_update();
-                if view.snapshot.generation!=selection.connection{break;}
-                if view.snapshot.containers.freshness==ResourceFreshness::Fresh{
-                    let current=members(&view,&selection);
-                    updates.send_modify(|logs|reads.reconcile(logs,current));
+            result = inventory.changed() => {
+                if result.is_err() {
+                    break;
                 }
+                let current = {
+                    let view = inventory.borrow_and_update();
+                    if view.snapshot.generation != selection.connection {
+                        break;
+                    }
+                    if view.snapshot.containers.freshness != ResourceFreshness::Fresh {
+                        continue;
+                    }
+                    members(&view, &selection)
+                };
+                updates.send_modify(|logs| reads.reconcile(logs, current));
             }
             command=commands.recv()=>match command {
                 None=>break,

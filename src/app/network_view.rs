@@ -68,7 +68,7 @@ pub(super) fn create_button(
         let weak = dialog.downgrade();
         let refs = entries.each_ref().map(gtk::Entry::downgrade);
         let validate = std::rc::Rc::new(move || {
-            let text = |i: usize| refs[i].upgrade().map(|e| e.text()).unwrap_or_default();
+            let text = |i: usize| refs[i].upgrade().map_or_default(|e| e.text());
             let request = crate::domain::NewNetwork::parse(
                 &text(0),
                 &text(1),
@@ -100,10 +100,10 @@ pub(super) fn create_button(
         entries[0].grab_focus();
         let input = input.clone();
         dialog.connect_response(None, move |_, response| {
-            if response == "create" {
-                if let Ok(request) = validate() {
-                    let _ = input.send(AppMsg::CreateNetwork(generation, request));
-                }
+            if response == "create"
+                && let Ok(request) = validate()
+            {
+                let _ = input.send(AppMsg::CreateNetwork(generation, request));
             }
         });
         dialog.present();
@@ -511,10 +511,10 @@ fn review_on_click(
         let input = input.clone();
         let links = candidates.clone();
         dialog.connect_response(None, move |_, response| {
-            if response == "apply" {
-                if let Some(link) = links.get(choice.selected() as usize) {
-                    let _ = input.send(AppMsg::ChangeNetworkLink(generation, link.clone()));
-                }
+            if response == "apply"
+                && let Some(link) = links.get(choice.selected() as usize)
+            {
+                let _ = input.send(AppMsg::ChangeNetworkLink(generation, link.clone()));
             }
         });
         dialog.present();

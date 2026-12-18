@@ -17,7 +17,7 @@ pub struct ContainerObservation {
 
 #[derive(Clone, Debug)]
 pub enum ContainerObservationEvent {
-    Details(Result<ContainerDetails, crate::domain::GatewayError>),
+    Details(Result<Box<ContainerDetails>, crate::domain::GatewayError>),
     Log(Result<crate::domain::LogRecord, crate::domain::GatewayError>),
     Stats(Result<std::sync::Arc<crate::domain::StatsHistory>, crate::domain::GatewayError>),
     LogsEnded,

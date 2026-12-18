@@ -209,13 +209,13 @@ impl NewNetwork {
             .and_then(cidr)
         {
             for range in networks.iter().flat_map(|net| &net.ranges) {
-                if let Some(subnet) = &range.subnet {
-                    if cidr(subnet).is_some_and(|(a, b)| a <= last && first <= b) {
-                        return Err(GatewayError::new(
-                            GatewayErrorKind::Conflict,
-                            format!("The subnet overlaps {subnet}. Choose another subnet."),
-                        ));
-                    }
+                if let Some(subnet) = &range.subnet
+                    && cidr(subnet).is_some_and(|(a, b)| a <= last && first <= b)
+                {
+                    return Err(GatewayError::new(
+                        GatewayErrorKind::Conflict,
+                        format!("The subnet overlaps {subnet}. Choose another subnet."),
+                    ));
                 }
             }
         }

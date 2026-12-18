@@ -232,7 +232,7 @@ pub(super) struct InspectionState {
     selection: ContainerSelection,
     running: bool,
     follow_logs: bool,
-    details: Option<ContainerDetails>,
+    details: Option<Box<ContainerDetails>>,
     logs: BoundedLogBuffer,
     stats: Arc<StatsHistory>,
     logs_ended: bool,
@@ -747,10 +747,11 @@ impl SimpleComponent for App {
                 }
             }
             AppMsg::RequestAction(request) if request.action == ActionKind::Remove => {
-                if let [target] = &request.targets[..] {
-                    if !self.confirmation_pending() && self.targets_available(&request.targets) {
-                        self.pending_removal = Some(target.clone());
-                    }
+                if let [target] = &request.targets[..]
+                    && !self.confirmation_pending()
+                    && self.targets_available(&request.targets)
+                {
+                    self.pending_removal = Some(target.clone());
                 }
             }
             AppMsg::RequestAction(request) => self.run_action(request, &sender),
@@ -770,16 +771,16 @@ impl SimpleComponent for App {
                 for target in &request.targets {
                     self.in_flight.remove(&target.container_id);
                 }
-                if request.action == ActionKind::Restart {
-                    if let Destination::Container(inspection) = &self.destination {
-                        let id = &inspection.selection.container_id;
-                        if request
-                            .targets
-                            .iter()
-                            .any(|target| target.container_id == *id)
-                        {
-                            self.begin_inspection(id.clone(), inspection.follow_logs);
-                        }
+                if request.action == ActionKind::Restart
+                    && let Destination::Container(inspection) = &self.destination
+                {
+                    let id = &inspection.selection.container_id;
+                    if request
+                        .targets
+                        .iter()
+                        .any(|target| target.container_id == *id)
+                    {
+                        self.begin_inspection(id.clone(), inspection.follow_logs);
                     }
                 }
                 self.feedback
@@ -825,10 +826,10 @@ impl SimpleComponent for App {
             AppMsg::NextNotice(id) => self.feedback.next(id),
             AppMsg::InspectionUpdate(update) => self.apply_inspection_update(update),
             AppMsg::InspectionUnavailable(selection, error) => {
-                if let Destination::Container(inspection) = &mut self.destination {
-                    if inspection.selection == selection {
-                        inspection.error = Some(error.safe_message.to_string());
-                    }
+                if let Destination::Container(inspection) = &mut self.destination
+                    && inspection.selection == selection
+                {
+                    inspection.error = Some(error.safe_message.to_string());
                 }
             }
             AppMsg::SetLogFollow(follow) => {
@@ -837,25 +838,21 @@ impl SimpleComponent for App {
                 }
             }
             AppMsg::SetEnvironmentRevealed(page, reveal) => {
-                if let Destination::Container(inspection) = &mut self.destination {
-                    if inspection.page_generation == page {
-                        inspection.reveal_environment = reveal;
-                    }
+                if let Destination::Container(inspection) = &mut self.destination
+                    && inspection.page_generation == page
+                {
+                    inspection.reveal_environment = reveal;
                 }
             }
             AppMsg::CopyInspect(page) => {
-                if let Destination::Container(inspection) = &self.destination {
-                    if let Some(details) = inspection
-                        .details
-                        .as_ref()
-                        .filter(|_| inspection.page_generation == page)
-                    {
-                        if let Some(display) = gtk::gdk::Display::default() {
-                            display
-                                .clipboard()
-                                .set_text(details.inspect_json(inspection.reveal_environment));
-                        }
-                    }
+                if let Destination::Container(inspection) = &self.destination
+                    && inspection.page_generation == page
+                    && let Some(details) = &inspection.details
+                    && let Some(display) = gtk::gdk::Display::default()
+                {
+                    display
+                        .clipboard()
+                        .set_text(details.inspect_json(inspection.reveal_environment));
                 }
             }
             AppMsg::SetInspectionQuery(tab, query) => {
@@ -1099,7 +1096,7 @@ impl SimpleComponent for App {
                     self.image_in_flight = None;
                     self.feedback.push(
                         Notice::error(
-                            Target::Image(image_id.clone()),
+                            Target::Image(image_id),
                             format!("Could not prepare removal of {reference}"),
                             &error,
                         ),
@@ -1221,10 +1218,10 @@ impl SimpleComponent for App {
         {
             widgets.inspection.clear_sensitive_content();
         }
-        if !matches!(self.destination, Destination::Run(_)) {
-            if let Some(run) = widgets.run.take() {
-                widgets.stack.remove(&run.root);
-            }
+        if !matches!(self.destination, Destination::Run(_))
+            && let Some(run) = widgets.run.take()
+        {
+            widgets.stack.remove(&run.root);
         }
         match &self.destination {
             Destination::Run(image) => {
@@ -1688,11 +1685,10 @@ impl App {
     }
 
     fn targets_available(&self, targets: &[ContainerTarget]) -> bool {
-        if let Destination::Container(inspection) = &self.destination {
-            if !matches!(targets, [target] if target.container_id == inspection.selection.container_id)
-            {
-                return false;
-            }
+        if let Destination::Container(inspection) = &self.destination
+            && !matches!(targets, [target] if target.container_id == inspection.selection.container_id)
+        {
+            return false;
         }
         self.can_mutate(ResourceCategoryKind::Containers)
             && targets
@@ -1927,17 +1923,17 @@ impl App {
             container_id,
             generation: self.next_read().selection,
         };
-        if let Destination::Container(state) = &mut self.destination {
-            if state.selection.container_id == selection.container_id {
-                state.restart(selection.clone(), running, follow_logs);
-                self.observation.send_replace(Some((
-                    self.view.snapshot.generation,
-                    selection,
-                    running,
-                    state.follow_logs,
-                )));
-                return;
-            }
+        if let Destination::Container(state) = &mut self.destination
+            && state.selection.container_id == selection.container_id
+        {
+            state.restart(selection.clone(), running, follow_logs);
+            self.observation.send_replace(Some((
+                self.view.snapshot.generation,
+                selection,
+                running,
+                state.follow_logs,
+            )));
+            return;
         }
         self.destination = Destination::Container(Box::new(InspectionState::new(
             selection.clone(),

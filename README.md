@@ -129,12 +129,16 @@ save to return to the local socket or discovery.
 
 ## Development
 
-The Engine core is intentionally testable without a graphical session:
+[rust-toolchain.toml](rust-toolchain.toml) pins Rust 1.100.1 with Clippy and
+rustfmt. [Cargo.toml](Cargo.toml) requires Rust 1.100 or newer and uses the
+2024 edition.
+
+Run the Engine core checks without a graphical session.
 
 ```bash
 cargo fmt --check
-cargo clippy --no-default-features --all-targets -- -D warnings
-cargo test --no-default-features
+cargo clippy --locked --no-default-features --all-targets -- -D warnings
+cargo test --locked --no-default-features
 ```
 
 To build the GTK application, install the GTK4 and libadwaita development

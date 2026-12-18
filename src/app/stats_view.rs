@@ -259,14 +259,15 @@ impl Chart {
         let mut connected = [false; 2];
         let window = Duration::from_secs(seconds);
         for point in history.points() {
-            let age = end - point.at;
+            let age = end.saturating_sub(point.at);
             if age > window || point.at.is_zero() {
                 continue;
             }
             // Docker normally samples every second. Do not span outages,
             // repeated timestamps or a missing counter with an invented line.
             if previous
-                .is_none_or(|last| point.at <= last || point.at - last > Duration::from_secs(3))
+                .and_then(|last| point.at.checked_sub(last))
+                .is_none_or(|gap| gap.is_zero() || gap > Duration::from_secs(3))
             {
                 connected = [false; 2];
             }
@@ -422,6 +423,17 @@ mod tests {
         let cpu = Chart::new(Metric::Cpu, &history, 300);
         assert!(cpu.ceiling >= 200.);
         assert_eq!(Metric::Cpu.format(cpu.lines[0][0][0].1), "200%");
+    }
+
+    #[test]
+    fn repeated_and_out_of_order_samples_start_new_segments() {
+        let mut history = StatsHistory::default();
+        for at in [100, 103, 103, 99, 104] {
+            history.push(sample(at, 0));
+        }
+        let chart = Chart::new(Metric::Memory, &history, 60);
+        let lengths: Vec<_> = chart.lines[0].iter().map(Vec::len).collect();
+        assert_eq!(lengths, [2, 1, 2]);
     }
 
     #[test]

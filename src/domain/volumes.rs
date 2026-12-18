@@ -406,7 +406,7 @@ mod tests {
 
     #[test]
     fn missing_named_volume_is_not_fabricated_from_a_mount() {
-        assert!(
+        assert_eq!(
             project_volumes(
                 &[],
                 &[container(
@@ -414,8 +414,8 @@ mod tests {
                     ContainerState::Running,
                     vec![mount("volume", Some("missing"), "/data", false)]
                 )]
-            )
-            .is_empty()
+            ),
+            []
         );
     }
 

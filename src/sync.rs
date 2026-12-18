@@ -419,7 +419,7 @@ impl SyncHandle {
             _ = sessions.changed() => return Err(Self::stale_images()),
             () = cancel.cancelled() => Err(GatewayError::new(GatewayErrorKind::Cancelled,
                 "Build request canceled. Layers or a completed tag may remain.")),
-            () = tokio::time::sleep(Duration::from_secs(1800)) => Err(GatewayError::new(
+            () = tokio::time::sleep(Duration::from_mins(30)) => Err(GatewayError::new(
                 GatewayErrorKind::Timeout, "Build timed out. Check local images.")),
             result = gateway.build_image(request, output) => result,
         };
@@ -447,7 +447,7 @@ impl SyncHandle {
             () = self.cancellation.cancelled() => return Err(Self::stale_images()),
             _ = sessions.changed() => return Err(Self::stale_images()),
             () = cancel.cancelled() => Err(GatewayError::new(GatewayErrorKind::Cancelled,"Pull cancelled. The Engine may retain downloaded layers or finish the tag.")),
-            () = tokio::time::sleep(Duration::from_secs(900)) => Err(GatewayError::new(GatewayErrorKind::Timeout,"Pull timed out. Check local images.")),
+            () = tokio::time::sleep(Duration::from_mins(15)) => Err(GatewayError::new(GatewayErrorKind::Timeout,"Pull timed out. Check local images.")),
             result = gateway.pull_image(target, progress) => result,
         };
         self.verify_image_write(generation, target.exact(), result)
@@ -487,7 +487,7 @@ impl SyncHandle {
             () = self.cancellation.cancelled() => return Err(Self::stale_images()),
             _ = sessions.changed() => return Err(Self::stale_images()),
             () = cancel.cancelled() => Err(GatewayError::new(GatewayErrorKind::Cancelled,"Push cancelled.")),
-            () = tokio::time::sleep(Duration::from_secs(900)) => Err(GatewayError::new(GatewayErrorKind::Timeout,"Push timed out.")),
+            () = tokio::time::sleep(Duration::from_mins(15)) => Err(GatewayError::new(GatewayErrorKind::Timeout,"Push timed out.")),
             result = gateway.push_image(source, target, progress) => result,
         };
         let refreshed = self
@@ -840,10 +840,10 @@ impl SyncHandle {
             result = &mut read => return result,
         };
         lifetime.cancel();
-        if let Err(error) = read.await {
-            if error.kind == GatewayErrorKind::Unexpected {
-                return Err(error);
-            }
+        if let Err(error) = read.await
+            && error.kind == GatewayErrorKind::Unexpected
+        {
+            return Err(error);
         }
         Err(reason)
     }
@@ -1246,7 +1246,7 @@ impl UsageRead {
             self.expiry = None;
             UsageState::Stale
         } else if let Some(Ok(Some(data))) = self.pending.join_next().await {
-            self.expiry = Some(Box::pin(tokio::time::sleep(Duration::from_secs(300))));
+            self.expiry = Some(Box::pin(tokio::time::sleep(Duration::from_mins(5))));
             UsageState::Measured(Arc::new(data))
         } else {
             UsageState::Unavailable
@@ -1265,14 +1265,14 @@ impl SyncRunner {
         if request.reply.is_closed() {
             return false;
         }
-        if let Some((prefs, path)) = request.persist.take() {
-            if prefs.save(&path).is_err() {
-                let _ = request.reply.send(Err(GatewayError::new(
-                    GatewayErrorKind::Unexpected,
-                    "Could not save settings. Check your configuration directory permissions.",
-                )));
-                return false;
-            }
+        if let Some((prefs, path)) = request.persist.take()
+            && prefs.save(&path).is_err()
+        {
+            let _ = request.reply.send(Err(GatewayError::new(
+                GatewayErrorKind::Unexpected,
+                "Could not save settings. Check your configuration directory permissions.",
+            )));
+            return false;
         }
         *settings = request.settings.clone();
         self.prepared = Some(request);
@@ -2462,7 +2462,7 @@ async fn run_container_observation(
             &details_sender,
             ContainerObservation {
                 selection: details_selection,
-                event: ContainerObservationEvent::Details(details),
+                event: ContainerObservationEvent::Details(details.map(Box::new)),
             },
             &details_cancellation,
         )
@@ -3511,7 +3511,7 @@ mod tests {
         .await;
         let view = store.current();
         assert_eq!(view.snapshot.containers.values.len(), 1);
-        assert!(view.snapshot.volumes.values.is_empty());
+        assert_eq!(view.snapshot.volumes.values, []);
         handle.shutdown().await;
     }
 
@@ -3823,7 +3823,7 @@ mod tests {
 
         let result = execute_image_removal(&gateway, plan, ConnectionGeneration::default()).await;
 
-        assert!(result.records.is_empty());
+        assert_eq!(result.records, []);
         assert_eq!(
             result.error.as_ref().map(|error| error.kind),
             Some(GatewayErrorKind::Conflict)
@@ -4039,6 +4039,6 @@ mod tests {
             )
             .await;
         assert_eq!(retry.overall, ProjectDeletionOverall::Succeeded);
-        assert!(lock_deletion_state(&state).networks.is_empty());
+        assert_eq!(lock_deletion_state(&state).networks, []);
     }
 }
